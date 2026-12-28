@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head>
-    <meta name="paw-version" content="99a6d925a2d3">
+    <meta name="paw-version" content="1fa02b85a44e">
     <meta name="paw-page" content="hunaoguan/index.html"><meta charset="utf-8">
 <title>胡闹观</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -15,7 +15,9 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{color-scheme:light}
-body{margin:0;position:fixed;inset:0;overflow:hidden;background:#5c7e3c;color:#3b2413;font:18px/1.15 Paw,Paw2,"PingFang SC",sans-serif;font-synthesis:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+/* iOS 26 起从主屏幕打开时，页面会比屏幕短一截状态栏。让根元素和屏幕一样高，系统有时会把页面补满；补不满时 measure() 会把画面摆正 */
+@media (orientation:portrait) and (display-mode:standalone),(orientation:portrait) and (display-mode:fullscreen){html{height:100vh}}
+body{margin:0;position:fixed;inset:0;overflow:hidden;background:#2b1a0c;color:#3b2413;font:18px/1.15 Paw,Paw2,"PingFang SC",sans-serif;font-synthesis:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 h1,h2,h3,b{font-weight:400;margin:0}h2{line-height:1.1}

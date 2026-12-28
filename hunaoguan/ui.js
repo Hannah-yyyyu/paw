@@ -22,10 +22,14 @@ const SUIT=['万','条','筒'];
 let W,H,side,iw,bot,G,small;
 function measure(){
   const cs=getComputedStyle($('safe')),n=k=>parseFloat(cs[k])||0,rot=innerHeight>innerWidth;
-  const vw=rot?innerHeight:innerWidth,vh=rot?innerWidth:innerHeight,safe=rot?Math.max(n('paddingTop'),n('paddingBottom')):Math.max(n('paddingLeft'),n('paddingRight')),sb=n(rot?'paddingLeft':'paddingBottom');
+  // 从主屏幕打开、手机竖着拿：状态栏往下还有约 28 像素会被系统弄糊，内容再让开一点
+  const top=n('paddingTop'),app=rot&&top>0&&navigator.standalone===true;
+  // 系统少给了底下一截（见 index.html）时，那截画不了东西，就把上面状态栏那截也空出来，画面正好居中
+  const gap=app&&screen.height-innerHeight>20?top:0;
+  const vw=rot?innerHeight-gap:innerWidth,vh=rot?innerWidth:innerHeight,safe=gap?0:rot?Math.max(top,n('paddingBottom'))+(app?28:0):Math.max(n('paddingLeft'),n('paddingRight')),sb=n(rot?'paddingLeft':'paddingBottom');
   const edge=k=>Math.max(safe/k,34);let u=Math.min(vw/900,vh/440);for(let i=0;i<9;i++)u=Math.min(vw/(832+2*edge(u)),vh/440);
   W=vw/u;H=vh/u;side=edge(u);iw=W-2*side;bot=Math.max(16,sb/u*.7);G=Math.min(1.4,H/440);small=u<.85;
-  Object.assign($('stage').style,{width:W+'px',height:H+'px',transform:(rot?`translateX(${innerWidth}px) rotate(90deg) `:'')+`scale(${u})`});
+  Object.assign($('stage').style,{width:W+'px',height:H+'px',transform:(rot?`translate(${innerWidth}px,${gap}px) rotate(90deg) `:'')+`scale(${u})`});
   $('stage').style.setProperty('--side',side+'px');
 }
 const css=(id,o)=>{for(const k in o)$(id).style[k]=typeof o[k]==='number'?o[k]+'px':o[k]};
