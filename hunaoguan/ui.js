@@ -228,20 +228,22 @@ const bagI=px(24,24,[['e','#c93a24',12,15,8.6,7.6],['r','#c93a24',8,4,8,6],['e',
 // 翻开的福袋和舍牌。picked 是点中的第几张；翻开的记在存档里，刷新了还在
 let picked=new Set();
 const extras=()=>S.extra||[],owned=t=>S.deck[t]+extras().filter(x=>plain(x)===t).length; // 自己的牌堆里这种牌一共几张，算上开光的
+// 小卖部的两个入口。挑福袋、舍牌、挑卦会盖住小卖部，那时只留用得上的那一个
+const LOOK={types:'<button class="tool" data-act="types">牌型</button>',deck:'<button class="tool" data-act="deck">牌堆</button>'},lookHead=(t,k)=>`<div class="head"><h1>${t}</h1>${LOOK[k]}</div>`;
 function openHtml(){
   const o=S.shop.open,bag=o.bag,ts=bag?bag.map(x=>x.m?marked(x.t,x.m):x.t):o.cut,one=bag&&bag[[...picked][0]],n=picked.size;
   const cell=(t,i)=>{const x=bag&&bag[i];return `<button class="draw5 ${picked.has(i)?'on':''}" data-act="five:${i}" aria-pressed="${picked.has(i)}">${`<span class="tile">${face(t)}${gourdOn(t)}${badgeOn(t)}</span>`}<b>${tileName(t)}</b>${bag?`<small>${x.m?'开光牌':'加一张'}</small>`:''}</button>`};
   const say=!bag?'':!one?'':one.m?`加一张，${markSay(one.m)}`:`牌堆里有 ${owned(one.t)} 张，变 ${owned(one.t)+1} 张`;
-  return `<h1>${bag?'福袋，挑一张':'舍牌，最多拿走两张'}</h1><div class="five">${ts.map(cell).join('')}</div>${bag?`<p class="say5">${say||'&nbsp;'}</p>`:''}<div class="row">${btn('fiveno','不要了')}${btn('fiveok',bag?'就要它':n?`拿走 ${n} 张`:'拿走',bag?'gold':'red',!n)}</div>`;
+  return `${lookHead(bag?'福袋，挑一张':'舍牌，最多拿走两张','deck')}<div class="five">${ts.map(cell).join('')}</div>${bag?`<p class="say5">${say||'&nbsp;'}</p>`:''}<div class="row">${btn('fiveno','不要了')}${btn('fiveok',bag?'就要它':n?`拿走 ${n} 张`:'拿走',bag?'gold':'red',!n)}</div>`;
 }
 // 挑一卦：前两关过关送的、小卖部花钱问的，都是这一张
-const guaHtml=(offer,title)=>`<h1>${title}</h1><div class="pick guas">${offer.map(k=>{const lv=S.gua[k]||0,up=(a,b,c,t)=>`<span class="lvup ${c}">${a}${arrowI}<b>${b}</b>${t}</span>`;
+const guaHtml=(offer,title)=>`${lookHead(title,'types')}<div class="pick guas">${offer.map(k=>{const lv=S.gua[k]||0,up=(a,b,c,t)=>`<span class="lvup ${c}">${a}${arrowI}<b>${b}</b>${t}</span>`;
     return `<div class="ware"><div class="gh">${tri(GUA[k].line)}<h2>${GUA[k].name}</h2></div>${GUA[k].types.filter(t=>typeOn(S,t)).map(t=>{const T=TYPES[t];return `<div class="gt"><p><b>${T.name}</b></p>${egHtml(T.eg,T.key,T.big?16:22)}</div>`}).join('')}<div class="gb ${lv?'up':''}">${(([b0,,m0],[b1,,m1])=>`底分 ${lv?up('+'+b0,'+'+b1,'g',''):`<b class="g">+${b1}</b>`}<span>番数</span> ${lv?up(times(m0),times(m1),'',''):`<b class="m">${times(m1)}</b>`}`)(guaOf(k,lv),guaOf(k,lv+1))}</div>${btn('gua:'+k,'选','gold price')}</div>`}).join('')}</div>`;
 function shopHtml(){
   const lamp=opened(S,'lamp',1);
   const L=S.shop,full=S.friends.length>=MAX_FRIENDS,nr=(S.round+1)%3,g=G,top=100*Math.min(g,1.2),foot=104,ch=Math.min(300,H-top-foot-bot-14),y=top+(H-top-foot-bot-14-ch)/2;
   const thing=(act,icon,name,c,off)=>`<button class="thing" data-act="${act}" ${off?'disabled':''}><span class="ic">${icon}</span><span><h2>${name}</h2>${coin(c)}</span></button>`;
-  return `<div class="wood"></div><div class="awn"></div><div class="in"><div class="ab" style="left:0;top:8px;z-index:3">${plaque('小卖部')}</div>
+  return `<div class="wood"></div><div class="awn"></div><div class="in"><div class="ab flex till" style="left:0;top:8px">${plaque('小卖部')}${LOOK.types}${LOOK.deck}</div>
   <img class="ab" src="art/dog.png" alt="" style="height:${100*g}px;top:${y-100*g+10}px;left:50%;transform:translateX(-50%)">
   ${L.fu?`<button class="ab fuhang" data-act="fu" aria-label="${FU[L.fu].name}">${fuArt(L.fu,Math.round(44*Math.min(g,1.2)))}</button>`:''}
   <div class="ab money" style="right:0;top:10px;z-index:3">${coin(S.coins)}</div>
@@ -481,11 +483,13 @@ function signPop(k,title='',flip=false){
   pop(`<div class="info">${title?`<h1>${title}</h1>`:''}<div class="flex fate ${flip?'fresh':''}"><div class="stick big ${flip?'flip':''}"><span>${s.grade}</span></div><p class="verse">${verseOf(S.signs[k]).map(x=>`<span>${x}</span>`).join('')}</p></div><h2>${s.name}</h2><span>${s.text}</span><div class="row">${num&&!title?btn('use:'+k,late?late:ok||!need?'用':`先挑 ${need} 张${S.signs[k]==='dye'?'万、筒、条':'牌'}`,'gold',!!late||need>0&&!ok):''}${S.mode==='shop'&&!title?btn('unlot:'+k,`不要了，退 ${coin(LOT_BACK)}`):''}${btn('close','收着')}</div></div>`);
 }
 // 34 种牌一眼看完：红点是牌堆里还有的，空格是已经出来的；金色的牌手里有
-function leftPop(title,counts,act,off=()=>false,from=S.wall){
+function leftPop(title,counts,act,off=()=>false,from=S.wall,num=false){
   const mineSet=new Set(S.mode==='play'?S.hand.map(plain):[]),lit=t=>from.filter(x=>markAt(x)&&plain(x)===t),tag=act?'button':'span';
-  const cell=t=>{const n=counts[t],full=Math.max(owned(t),n);return `<${tag} class="cell ${n?'':'zero'} ${n===1?'last':''} ${mineSet.has(t)?'have':''}" ${act?`data-t="${t}" ${off(t)?'disabled':''}`:''} aria-label="${tileName(t)}，剩 ${n} 张"><span class="face34">${tile(t)}${gourdOn(t)}${lit(t).slice(0,2).map(badgeOn).join('')}</span><span class="pips">${Array.from({length:full},(_,i)=>`<i class="${i<n?'':'no'}"></i>`).join('')}</span></${tag}>`};
+  const cell=t=>{const n=counts[t],full=Math.max(owned(t),n);return `<${tag} class="cell ${n?'':'zero'} ${n===1?'last':''} ${mineSet.has(t)?'have':''}" ${act?`data-t="${t}" ${off(t)?'disabled':''}`:''} aria-label="${tileName(t)}，剩 ${n} 张"><span class="face34">${tile(t)}${gourdOn(t)}${lit(t).slice(0,2).map(badgeOn).join('')}</span>${num?`<b class="num ${n>4?'more':n<4?'less':''}">${n}</b>`:`<span class="pips">${Array.from({length:full},(_,i)=>`<i class="${i<n?'':'no'}"></i>`).join('')}</span>`}</${tag}>`};
   pop(`<div class="head"><h1>${title}</h1><button class="x" data-act="close" aria-label="关上">×</button></div><div class="grid ${extras().length?'tight':''}">${Array.from({length:34},(_,t)=>cell(t)).join('')}</div>${extras().length?`<div class="legend">${[...new Set(extras().map(markAt))].map(m=>`<span>${badge(m)}${MARKS[m].text}</span>`).join('')}</div>`:''}`,act);
 }
+// 小卖部里看自己的整副牌：删掉的、加进来的、开光的都算上；比 4 张多的绿，少的红
+const deckPop=()=>{const n=Array.from({length:34},(_,t)=>owned(t));leftPop(`牌堆共 ${n.reduce((a,b)=>a+b)} 张`,n,null,undefined,extras(),true)};
 // 牌型表：分四页，从小到大；关键的牌亮着，其余变暗；金色的是这一手有的
 const SHAPES=[['散牌','什么都没凑成',[[2],[13],[30]],LOOSE],['一对','两张一样',[[6,6]],BASE[0]],['一组','没有对子',[[1,2,3]],ONE_SET],['5 张','一组加一对',[[1,2,3],[23,23]],BASE[1]],['8 张','两组加一对、四对，或者七星',[[1,2,3],[31,31,31],[23,23]],BASE[2]],['11 张','三组加一对，要有大肚蛙',[[1,2,3],[13,13,13],[21,22,23],[31,31]],BASE[3]]];
 function typesPop(tab='8'){
@@ -502,7 +506,7 @@ const ACT={
   home:()=>{closePop();home()},cabin:()=>location.replace('../index.html'),enter:()=>{if(S.mode==='end'||untouched()&&!S.guest)return ACT.pick('base');$('home').hidden=true},pick:id=>open('pick',()=>pickPage(id)),seed:()=>{typing=pickSeed;open('seed',seedPop)},digit:n=>{typing+=n;open('seed',seedPop)},undigit:()=>{typing=typing.slice(0,-1);open('seed',seedPop)},seedset:v=>{pickSeed=v;ACT.close()},close2:()=>{closePop();$('home').hidden=true},begin:id=>untouched()||S.mode==='end'?ACT.go(id):pop(`<h1>要新开一场吗？</h1><p>没打完的这场会结束</p><div class="row">${btn('close','再想想')}${btn('go:'+id,'新开','gold')}</div>`),go:id=>id==='base'?ACT.new():ACT.invite(id),
   guide:t=>open('guide',()=>guidePage(t)),set:()=>open('set',setPop),opt:(k,v)=>{SET[k]=+v;applySet();if(!busy)draw();ACT.set()},wipe:()=>pop(`<h1>清空所有记录？</h1><p>这场牌局、战绩、道友和信物都会没有</p><div class="row">${btn('close','再想想')}${btn('wiped','清空','red')}</div>`),wiped:()=>{for(const k of [KEY,SEEN,GOT,LOG,TOLD])localStorage.removeItem(k);location.reload()},book:()=>open('book',bookPage),
  
-  close:back,start:()=>{closePop();intro()},types:t=>open('types',()=>typesPop(t)),
+  close:back,start:()=>{closePop();intro()},types:t=>open('types',()=>typesPop(t)),deck:()=>open('deck',deckPop),
   gift:id=>{pickGift(S,id);go(true)},next:()=>{nextRound(S);go(true)},gua:k=>{S.mode==='gua'?pickGua(S,k):takeGua(S,k);save();veil()},
   leapt:()=>{S.friends.forEach(x=>{if(koiFull(x))x.dragon=true});save();veil()},tallied:()=>{delete S.tally;save();veil()},retry:()=>{S=retry(S);go()},new:()=>{closePop();S=newGame(undefined,null,pickSeed||undefined);pickSeed='';newLog();go(true)},invite:id=>{closePop();S=newGame(undefined,id,pickSeed||undefined);pickSeed='';newLog();go(true)},log:()=>open('log',()=>logPop()),logat:k=>open('log',()=>logPop(+k)),copylog:copyLog,cut:k=>{cutSuit(S,+k);save();veil()},
   buy:k=>{if(buyFriend(S,+k)){save();veil()}},roll:()=>{if(reroll(S)){save();veil()}},

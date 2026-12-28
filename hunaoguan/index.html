@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head>
-    <meta name="paw-version" content="b2b11d2ee9b8">
+    <meta name="paw-version" content="e1af90b65249">
     <meta name="paw-page" content="hunaoguan/index.html"><meta charset="utf-8">
 <title>胡闹观</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -83,7 +83,7 @@ h3.d0{background:#3b7a34!important}h3.d1{background:#b8730f!important}h3 i{width
 .stick.big{width:74px;height:120px;border-top-width:20px;font-size:26px}
 .fate{gap:0}.verse{margin:0 0 0 -4px;padding:10px 24px;min-height:96px;display:flex;flex-direction:column;justify-content:center;gap:7px;background:#fdf2d5;border:3px solid #2b1a0c;box-shadow:0 4px 0 #e2c995,0 7px 0 #2b1a0c;font-size:27px;line-height:1.2;color:#8c2413;white-space:nowrap}.fate .stick{z-index:1}
 #fuon{width:46px;padding:0;border:0;background:none;transform:rotate(3deg);filter:drop-shadow(2px 4px 0 var(--sh));z-index:2}#fuon .bub{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%) rotate(-3deg);padding:0 5px;font-size:18px;white-space:nowrap}
-.fuhang{right:128px;top:4px;z-index:3;padding:0 6px;border:0;background:none;transform-origin:50% 0;animation:sway 2.4s infinite alternate ease-in-out;filter:drop-shadow(2px 4px 0 #0006)}@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.num{display:block;height:16px;font-size:18px;line-height:16px;font-weight:400;color:#7a5a35}.num.more{color:#1f7a2e;font-weight:700}.num.less{color:#c02a18;font-weight:700}.till{z-index:3;gap:8px}.fuhang{right:128px;top:4px;z-index:3;padding:0 6px;border:0;background:none;transform-origin:50% 0;animation:sway 2.4s infinite alternate ease-in-out;filter:drop-shadow(2px 4px 0 #0006)}@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 .cal .off,.chip .off{position:relative;background:#ece0c2;color:#8d7a5e}.cal .off *,.chip .off *,.dt.off *{color:#8d7a5e}.off .dot,.dot.gone{background:#a39a8c;color:#fff!important}.cal .off:after,.chip .off:after,.dt.off:after{content:"";position:absolute;left:5px;right:7px;top:calc(50% - 1px);height:3px;background:#c4301c}.dt.off{position:relative}.dt.off:after{left:-34px;right:0;top:27%}.by{font-size:16px;color:#8c2413;display:flex;align-items:center;gap:4px;white-space:nowrap}
 @keyframes unroll{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 -10px 0)}}@keyframes later{from{opacity:0}}.fresh .verse{animation:unroll .5s .3s backwards steps(8)}.fresh~*{animation:later .3s 1.5s backwards}
 @keyframes flip{from{transform:rotateY(90deg) scale(1.15)}}.flip{animation:flip .3s}
@@ -180,7 +180,7 @@ h3.d0{background:#3b7a34!important}h3.d1{background:#b8730f!important}h3 i{width
 .eg{display:flex;gap:8px}.eg>span{display:flex}
 .book{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 6px;justify-items:center;padding:4px 0 8px}
 /* 剩牌 */
-.head{position:sticky;top:-14px;margin:-14px -18px 8px;background:#fdebc3;z-index:2;min-height:48px;display:grid;place-items:center}.head h1{margin:0}.x{position:absolute;right:2px;top:0;width:52px;height:48px;font-size:28px}
+.head{position:sticky;top:-14px;margin:-14px -18px 8px;background:#fdebc3;z-index:2;min-height:48px;display:grid;place-items:center}.head h1{margin:0}.head .tool{position:absolute;right:12px;top:4px}.till .tool,.head .tool{padding:0 10px 3px}.x{position:absolute;right:2px;top:0;width:52px;height:48px;font-size:28px}
 .grid{display:grid;grid-template-columns:repeat(9,1fr);gap:8px 10px;width:620px;max-width:100%}
 .cell{display:block;text-align:center;--w:46px}.cell .tile{margin:auto}.cell.have .tile{background-image:url(art/tile-gold.png)}
 .pips{display:flex;justify-content:center;gap:2px;height:9px;margin-top:3px}.pips i{width:8px;height:8px;background:#c93a24;border:1px solid #3b2413}.pips i.no{background:#0000;border-color:#b99a68}
