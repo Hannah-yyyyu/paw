@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head>
-    <meta name="paw-version" content="9b0f16b75d7c">
+    <meta name="paw-version" content="e3d330dc96ae">
     <meta name="paw-page" content="hunaoguan/index.html"><meta charset="utf-8">
 <title>胡闹观</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -51,7 +51,6 @@ svg,img{display:block}img,svg,canvas{pointer-events:none;-webkit-user-drag:none}
 .grp:not(.plain) .tile,.hand .tile[aria-pressed=true],.hand.playing .tile.up{transform:translateY(-10px);background-image:url(art/tile-gold.png)}
 .hand.playing .tile:not(.up){transform:none;background-image:url(art/tile.png);filter:none}
 .grp.bad:after{background:#2b2b33}.grp.bad .tile{filter:grayscale(.8) brightness(.75)}
-.hand .tile.junk{filter:brightness(.66) saturate(.5)}
 .tile.new{animation:drop .3s backwards}
 @keyframes drop{from{transform:translateY(-40px);opacity:0}}
 /* 黄历：撕页日历 */
@@ -196,7 +195,7 @@ h3.d0{background:#3b7a34!important}h3.d1{background:#b8730f!important}h3 i{width
 .kg{position:absolute;right:-8%;top:-9%;width:46%;aspect-ratio:1;font-size:calc(var(--w)*.29);z-index:2;pointer-events:none}.gourd+.kg{right:auto;left:-8%}.face34 .gourd+.kg{left:-8%}
 .kg+.kg{right:auto;left:-8%}.has .kg{width:62%;font-size:calc(var(--w)*.4)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin-top:12px;font-size:18px}.legend span{display:flex;align-items:center;gap:6px}.legend .kg{position:static;width:26px;font-size:16px}
-.hand.playing .up .kg{animation:hop .3s}
+.hand.playing .count{animation:count .3s}@keyframes count{40%{translate:0 -10px}}.hand.playing .count .kg{animation:hop .3s}
 /* 开光牌：长按或第一次摸到时的说明，胡的时候牌上冒出来的加成 */
 .tip{position:absolute;left:0;bottom:calc(100% + 16px);display:flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;background:#fdf2d5;border:3px solid #2b1a0c;font-size:20px;line-height:1.2;white-space:nowrap;z-index:6;pointer-events:none;animation:drop .2s}.tip small{display:block;font-size:16px;color:#8a4a12}
 .tip>i:last-child{position:absolute;top:100%;margin-left:-11px;border:8px solid #0000;border-top:9px solid #2b1a0c;border-bottom:0}.tip .kg,.marks .kg{--w:62px}.tip .kg{position:static;width:32px;font-size:19px}

@@ -129,7 +129,7 @@ function drawScore(n=view.steps.length){
   $('signadd').innerHTML=(busy?at('sign').map(bub).join(''):'')||(S.next.fan||S.next.mul>1?bub({f:S.next.fan,m:S.next.mul}):'');
   document.querySelectorAll('#pals .add').forEach(e=>{const id=e.parentNode.dataset.f;e.innerHTML=busy?at(id).map(bub).join(''):'';e.className='add '+hop(id)});
   document.querySelectorAll('#hand .got').forEach(e=>e.remove());
-  if(busy){const ups=[...document.querySelectorAll('#hand .tile.up')];for(const c of at('mark')){const k=ups.findIndex(e=>S.hand[e.dataset.i]===c.tile);if(k>=0)ups.splice(k,1)[0].insertAdjacentHTML('beforeend',`<span class="got">${c.coins?`<span class="bub b">+${c.coins}${coinI}</span>`:''}${c.say?`<span class="bub m">${c.say}</span>`:''}${bub(c)}</span>`)}}
+  if(busy){const ups=[...document.querySelectorAll('#hand .tile.count')];for(const c of at('mark')){const k=ups.findIndex(e=>S.hand[e.dataset.i]===c.tile);if(k>=0)ups.splice(k,1)[0].insertAdjacentHTML('beforeend',`<span class="got">${c.coins?`<span class="bub b">+${c.coins}${coinI}</span>`:''}${c.say?`<span class="bub m">${c.say}</span>`:''}${bub(c)}</span>`)}}
   $('cal').innerHTML=chipHtml(at('yi')[0],at('ji')[0],h?h.bad:[]);
 }
 const WINDS='东南西北中发白';
@@ -178,24 +178,26 @@ function draw(){
   const tag=x=>FRIENDS[x.id].today&&x.id!==S.rest&&opened(S,'cal')?hueTile(hueOf(S),'hue'):''; // 认当天花色的，身边写今天是哪种
   $('pals').innerHTML=(p.lamp||S.friends.length?seated():[]).map(x=>x?pal(x.id,88,'button',`<span class="add"></span>${tag(x)}${x.id===S.rest?'<span class="rest">歇</span>':''}`,false):'<span class="pal"></span>').join('');
   drawScore();
-  const live=new Set(picked);
-  const t=i=>`<button class="tile${sel.has(i)&&!live.has(i)?' junk':''}${fresh.has(i)?' new':''}" data-i="${i}" aria-pressed="${sel.has(i)}" aria-label="${tileName(S.hand[i])}">${face(S.hand[i])}${gourdOn(S.hand[i])}${badgeOn(S.hand[i])}</button>`;
+  const t=i=>`<button class="tile${fresh.has(i)?' new':''}" data-i="${i}" aria-pressed="${sel.has(i)}" aria-label="${tileName(S.hand[i])}">${face(S.hand[i])}${gourdOn(S.hand[i])}${badgeOn(S.hand[i])}</button>`;
   $('hand').className='hand';$('hand').innerHTML=groups.map((g,k)=>`<div class="grp${sel.size?' plain':b.bad.includes(order[k])?' bad':''}">${g.map(t).join('')}</div>`).join('')+rest.map(t).join('');
   const lost=mine&&tabooed(S,[...sel].map(i=>S.hand[i]),mine);
   const cap=swapMax(S),hint=line||(sel.size>cap&&cap<MAX_SWAP&&!mine?.size?`今天一次最多换 ${cap} 张`:lost?`${sizeName(lost.size)}犯忌，只有 ${lost.total} 分`:S.plays===S.startPlays&&S.swaps===SWAPS+bans(S,'swaps')&&!S.used?(S.guest?stepOf(S)===0&&HINT_GUEST[Object.keys(HINT_GUEST).find(k=>rule(S,k))]:HINT[stepOf(S)])||'':stepOf(S)===0&&S.plays===PLAYS-1&&!S.used?'废牌也能一起挑上打出去，换成新的':h||sel.size?'':'挑几张，换掉或者打出去');
   $('hint').textContent=hint;$('hint').hidden=!hint;
   $('basket').hidden=!rule(S,'basket');if(S.basket){$('basket').innerHTML=`${token('basket',30)}<b>${S.basket.length}</b>`;$('basket').disabled=!S.basket.length;$('basket').classList.toggle('used',S.picked)}
-  $('swap').innerHTML=`${sel.size?`换 ${sel.size} 张`:'换牌'}<small>剩 ${S.swaps} 次</small>`;$('swap').disabled=busy||!canSwap(S,sel.size||1);
-  $('play').innerHTML=`${h&&h.size<=3?'打':'胡'}<small>剩 ${S.plays} 次</small>`;$('play').disabled=busy||sel.size>maxPlay(S)||(!h&&!sel.size);
+  $('swap').innerHTML=`${sel.size?`换 ${sel.size} 张`:'换牌'}<small>剩 ${S.swaps} 次</small>`;$('swap').disabled=!canSwap(S,sel.size||1);
+  $('play').innerHTML=`${h&&h.size<=3?'打':'胡'}<small>剩 ${S.plays} 次</small>`;$('play').disabled=sel.size>maxPlay(S)||(!h&&!sel.size);
   tip=null;firstTip();
 }
 function doSwap(){if(!busy&&!sel.size){line='先挑要换的牌';return draw()}if(busy||!canSwap(S,sel.size))return;line='';fresh=new Set(sel);cnt().sw.push(sel.size);swap(S,[...sel]);sel.clear();draw();fresh.clear();save()}
+// 算分时按钮照常亮着，重复点由 busy 挡住。不要在这里先 disabled、算完再恢复：iPhone 上出现过牌已经算完，两个按钮还灰着点不动，点一下牌才好
 async function doPlay(){
   if(busy||S.mode!=='play'||sel.size>maxPlay(S))return;const mine=chosen(),{b,groups:auto}=layout(),h=sel.size?mine:b;if(!h&&!sel.size)return;
-  const groups=mine?pickOf(mine):sel.size?[]:auto,ids=sel.size?[...sel]:groups.flat();line='';busy=true;$('play').disabled=$('swap').disabled=true;$('hint').hidden=true;
+  const groups=mine?pickOf(mine):sel.size?[]:auto,ids=sel.size?[...sel]:groups.flat();line='';busy=true;$('hint').hidden=true;
   if(h){
+    // 打出去的牌全程抬着，陪打的也一样；算分的那几组再依次跳一下
+    const mark=(is,c)=>is.forEach(i=>$('hand').querySelector(`[data-i="${i}"]`).classList.add(c));mark(ids,'up');
     $('hand').classList.add('playing');drawScore(1);
-    for(const g of groups){g.forEach(i=>document.querySelector(`[data-i="${i}"]`).classList.add('up'));await wait(170)}
+    for(const g of groups){mark(g,'count');await wait(170)}
     for(let k=2;k<=view.steps.length;k++){drawScore(k);await wait(view.steps[k-1].at==='kind'?420:320)}
     await wait(500);
   }
