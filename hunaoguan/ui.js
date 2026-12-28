@@ -389,18 +389,28 @@ function pickPage(id){
 const lockI=px(16,18,[['r','#8a8f99',4,1,8,2],['r','#8a8f99',3,2,2,7],['r','#8a8f99',11,2,2,7],['r','#f6b52a',1,8,14,9],['r','#ffd95e',1,8,14,2],['r','#3b2413',7,11,2,4]]);
 const GATE=[['r','#3f8a80',9,2,18,3],['r','#a5d6b4',9,2,18,1],['r','#3f8a80',7,5,22,2],['r','#3f8a80',4,7,28,2],['r','#3f8a80',2,8,32,2],['r','#a5d6b4',2,9,32,1],['r','#f2c14a',4,10,28,1],['r','#17323c',11,8,14,5],['r','#f2c14a',12,9,3,3],['r','#ff8a5a',16,9,3,3],['r','#f2c14a',20,9,3,3],['r','#c4452b',6,12,24,10],['r','#ffd98a',12,14,12,8],['r','#fff0bd',14,16,8,6],['r','#8f241b',10,13,2,9],['r','#8f241b',24,13,2,9],['r','#b5a69e',4,22,28,2]];
 // ---- 玩法说明：一页一件事，看图为主 ----
-const GUIDE={hu:'怎么胡',fen:'算分',cal:'黄历',lamp:'五行灯',pal:'道友和签',mark:'开光牌'};
+const GUIDE={hu:'怎么胡',fen:'算分',cal:'黄历',lamp:'五行灯',pal:'道友',sign:'签和符',shop:'小卖部',bag:'福袋',gua:'八卦'};
+const GUIDE_GUEST={hu:'cat',fen:'dog',cal:'rabbit',lamp:'cat',pal:'dog'}; // 其余几页排满了，不放小动物
 function guidePage(tab='hu'){
   const lab=(a,n)=>`<span class="lab">${run(a)}<b>${n}</b></span>`;
+  const ware=(icon,name,price,say)=>`<div class="gs"><span class="ic">${icon}</span><div><b>${name}</b>${coin(price)}<p>${say}</p></div></div>`;
   const body={
-    hu:`<div class="flex big">${lab([1,2,3],'顺子')}${lab([31,31,31],'刻子')}${lab([23,23],'一对')}</div><p>几组加一对，就能胡</p><p>一天胡 ${PLAYS} 次，分够了就过</p>`,
-    fen:`<div class="flex eq"><span class="lab"><i class="b">${BASE[2]}</i><b>底分</b></span>×<span class="lab"><i class="f">3 番</i><b>番</b></span>=<span class="lab"><i class="t">${BASE[2]*3}</i><b>得分</b></span></div><p>张数越多，底分越高</p><p>牌型、道友、灯，都会加番</p>`,
-    cal:`<div class="yj"><p><span class="dot">宜</span>${run([9,10,11])}<em>做到就加番</em></p><p><span class="dot ji">忌</span>${run([18,18,18])}<em>犯了要扣分</em></p></div><p>每关三天，一天一个宜忌</p><p>一天一个花色，只给道友认</p>`,
-    lamp:`<div class="lamps big">${ROWS.map((r,i)=>`<span class="lamp on ${i===0?'next':''}">${LANTERN[i]}<b>${r}</b><small>${['条','中发白','万','筒','东南西北'][i]}</small></span>`).join('')}</div><p>胡的牌里有框住的那种，灯就点上</p><p>五盏全亮，番数再 ×2，然后熄灭重新点</p>`,
-    pal:`<div class="flex big" style="gap:20px">${['bear','koi','frog'].map(f=>pal(f,86)).join('')}<span class="stick big"><span>上上签</span></span></div><p>道友每把都来帮你，最多 ${MAX_FRIENDS} 位</p><p>签用一次就没了，点签筒来用</p>`,
-    mark:`<p>福袋里能挑到开光牌，加进牌堆</p><p>胡的牌里有它，就生效</p><div class="marks">${Object.keys(MARKS).map((m,i)=>`<span class="tile">${face([4,10,22,31,15,33,27][i])}${badge(m)}</span><p>${MARKS[m].text}</p>`).join('')}</div>`}[tab];
-  pop(`${DECO}<div class="in"><div class="ab tabs" style="bottom:${bot}px;gap:7px">${Object.entries(GUIDE).map(([k,n])=>btn('guide:'+k,n,k===tab?'gold tab':'tab')).join('')}${btn('close',closeWord(),'red tab')}</div>
-  <div class="ab sheet" style="left:132px;right:0;top:16px;bottom:${bot}px">${body}${tab==='fen'?btn('types','看牌型表','gold'):''}<img class="guest" src="art/${{hu:'cat',fen:'dog',cal:'rabbit',lamp:'cat',pal:'dog',mark:'rabbit'}[tab]}.png" alt=""></div></div>`,null,true);
+    hu:()=>`<div class="flex big">${lab([1,2,3],'顺子')}${lab([31,31,31],'刻子')}${lab([23,23],'一对')}</div><p>每天默认可胡 ${PLAYS} 次，总分达到目标就能进入下一天</p><p>若干组加一对即可胡牌，四个不同的对子也可以</p><p>默认可换牌 ${SWAPS} 次，每次胡牌、换牌最多选 ${MAX_SWAP} 张</p><p>没有达到目标，只需重打当天</p>`,
+    fen:()=>`<div class="flex eq"><span class="lab"><i class="b">${BASE[2]}</i><b>底分</b></span>×<span class="lab"><i class="f">3 番</i><b>番</b></span>=<span class="lab"><i class="t">${BASE[2]*3}</i><b>得分</b></span></div><p>胡牌张数越多，底分越高</p><p>牌型、道友和亮着的灯都会加番</p><p>先加番，再乘倍数</p>`,
+    cal:()=>`<div class="yj"><p><span class="dot">宜</span>${run([9,10,11])}<em>做到可得奖励</em></p><p><span class="dot ji">忌</span>${run([18,18,18])}<em>忙日扣番，凶日该组不计底分</em></p></div><p>每关三天：平日、忙日、凶日，凶日只有忌</p><p>有些忌会限制换牌和胡牌</p><p>每天有一个当日花色，部分道友会用到</p>`,
+    lamp:()=>`<div class="lamps big">${ROWS.map((r,i)=>`<span class="lamp on ${i===0?'next':''}">${LANTERN[i]}<b>${r}</b><small>${['条','中发白','万','筒','东南西北'][i]}</small></span>`).join('')}</div><p>从木到水依次点灯，红框是下一盏</p><p>胡牌中有对应的一组或一对，就能点亮</p><p>每亮一盏灯，加 1 番</p><p>五盏全亮时番数再 ×2，随后熄灭，重新点起</p>`,
+    pal:()=>`<div class="flex big gseat">${[['bear',0,1],['koi',1,1],['frog',2,0]].map(([f,k,on])=>pal(f,86,'span',seatTag(k,on))).join('')}</div><p>每位道友都有独特的效果，最多同行 ${MAX_FRIENDS} 位</p><p>每个座位对应一盏灯，灯亮时效果增强</p><p>在小卖部，或每天第一次操作前，点道友可以换座</p>`,
+    sign:()=>`<div class="flex gsign"><span class="stick big"><span>上上签</span></span><div><p>签只能使用一次，点签筒使用</p><p>最多持有 ${MAX_SIGNS} 支</p></div></div><hr><p>第三关起，凶日后偶尔出售符，下一关三天有效</p><div class="fus">${Object.keys(FU).map(k=>`<span>${fuArt(k,34)}</span><div><b>${FU[k].name}</b><p>${FU[k].text}</p></div>`).join('')}</div>`,
+    shop:()=>`<div class="gshop">${ware(`<img src="${portrait('bear')}" alt="">`,'道友',`${PRICE[0]} 到 ${PRICE[3]}`,'下山时退还一半')}${ware(rollI,'换一批',ROLL_PRICE,'更换待选的道友')}${ware(tubeI,'求签',LOT_PRICE,'随机获得一支签')}${ware(bagI,'福袋',BAG_PRICE,`${BAG} 张牌选 1 张，加入牌堆`)}${ware(tile(33)+'<b class="mark">－</b>','舍牌',CUT_PRICE,'翻 5 张牌，最多移除 2 张')}${ware('<span class="asktri">'+tri('101')+'</span>','问卦',GUA_PRICE,'三卦选一卦升级')}</div><p>从第一关凶日起，每过一天获得 4 铜钱</p><p>每剩 1 次胡牌多得 1，过凶日多得 2</p><p>同一次进店，换一批、福袋和问卦每买一次贵 1</p>`,
+    bag:()=>`<div class="flex gbag">${bagI}<p>打开福袋，从 ${BAG} 张牌中选 1 张加入牌堆</p></div><p>带印记的是开光牌，用它胡牌时触发效果</p><div class="marks">${Object.keys(MARKS).map((m,i)=>`<span class="tile">${face([4,10,22,31,15,33,27][i])}${badge(m)}</span><p>${MARKS[m].text}</p>`).join('')}</div>`,
+    gua:()=>`<p>每卦对应 1 到 3 种牌型，升级后这些牌型得分更高</p><div class="ggua">${Object.values(GUA).map(g=>`<div>${tri(g.line)}<b>${g.name}</b><p>${g.types.map(t=>TYPES[t].name).join('<br>')}</p></div>`).join('')}</div><p>前两关过关时各送一卦，之后可在小卖部问卦</p>`}[tab]();
+  const y=document.querySelector('#pop .side')?.scrollTop||0;
+  pop(`${DECO}<div class="in"><nav class="ab side scroll" style="bottom:${bot+76}px">${Object.entries(GUIDE).map(([k,n])=>`<button class="${k===tab?'on':''}" data-act="guide:${k}">${n}</button>`).join('')}</nav><div class="ab sideoff" style="bottom:${bot}px">${btn('close',closeWord(),'red')}</div>
+  <div class="ab sheet guide" style="left:158px;right:0;top:16px;bottom:${bot}px">${body}${tab==='fen'?btn('types','看牌型表','gold'):''}${GUIDE_GUEST[tab]?`<img class="guest" src="art/${GUIDE_GUEST[tab]}.png" alt="">`:''}</div></div>`,null,true);
+  // 换页后目录停在原处，选中的那条露全；上下还有没露出来的，那一头就淡出
+  const side=document.querySelector('#pop .side'),fade=()=>{side.classList.toggle('up',side.scrollTop>2);side.classList.toggle('down',side.scrollTop+side.clientHeight<side.scrollHeight-2)};
+  side.scrollTop=y;const on=side.querySelector('.on'),t=on.offsetTop;side.scrollTop=Math.max(t+on.offsetHeight*1.5-side.clientHeight,Math.min(side.scrollTop,t-on.offsetHeight/2));
+  side.addEventListener('scroll',fade);fade();
   redo=()=>guidePage(tab);
 }
 function setPop(){
