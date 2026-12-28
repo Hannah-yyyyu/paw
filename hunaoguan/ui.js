@@ -19,7 +19,7 @@ const HINT_GUEST={wild:'带葫芦的牌，能当任何牌',cut:'斩掉的花色�
 const SUIT=['万','条','筒'];
 
 // ---- 画布：按 832×440 排版再整体缩放；手机竖着拿就把画面转过来 ----
-let W,H,side,iw,bot,G,small;
+let W,H,side,iw,bot,G,small,toStage; // toStage：手指在屏幕上走了多少，换成画面里的多少
 function measure(){
   const cs=getComputedStyle($('safe')),n=k=>parseFloat(cs[k])||0,rot=innerHeight>innerWidth;
   // 从主屏幕打开、手机竖着拿：状态栏往下还有约 28 像素会被系统弄糊，内容再让开一点
@@ -30,6 +30,7 @@ function measure(){
   const edge=k=>Math.max(safe/k,34);let u=Math.min(vw/900,vh/440);for(let i=0;i<9;i++)u=Math.min(vw/(832+2*edge(u)),vh/440);
   W=vw/u;H=vh/u;side=edge(u);iw=W-2*side;bot=Math.max(16,sb/u*.7);G=Math.min(1.4,H/440);small=u<.85;
   Object.assign($('stage').style,{width:W+'px',height:H+'px',transform:(rot?`translate(${innerWidth}px,${gap}px) rotate(90deg) `:'')+`scale(${u})`});
+  toStage=rot?(x,y)=>[y/u,-x/u]:(x,y)=>[x/u,y/u];
   $('stage').style.setProperty('--side',side+'px');
 }
 const css=(id,o)=>{for(const k in o)$(id).style[k]=typeof o[k]==='number'?o[k]+'px':o[k]};
@@ -251,7 +252,7 @@ function shopHtml(){
   ${L.offers.map((id,k)=>id?ware(id,btn('buy:'+k,coin(PRICE[FRIENDS[id].rare]),'gold price',full||S.coins<PRICE[FRIENDS[id].rare]),84*Math.min(g,1.1)):'<div class="ware gone"><p>已入观</p></div>').join('')}
   <div class="col">${thing('bag',bagI,'福袋',bagPrice(S),S.coins<bagPrice(S))}${thing('she',tile(33)+'<b class="mark">－</b>','舍牌',CUT_PRICE,!L.cut||S.coins<CUT_PRICE)}</div></div></div>
   <div class="counter" style="height:${foot+bot-4}px"></div>
-  <div class="in"><div class="ab own" style="bottom:${bot}px;height:${foot-12}px"><div class="flex" style="gap:12px">${(lamp?seated():S.friends).map((x,k)=>x?pal(x.id,68,'button',(lamp?seatTag(k,S.lit[k]):'')+(full?`<span class="back">退 ${sellPrice(x.id)}</span>`:'')):`<span class="pal empty" style="--p:68px">${seatTag(k,S.lit[k])}</span>`).join('')}</div><div class="flex" style="gap:8px">${S.signs.map(lot).join('')}</div>${btn('next',`第 ${S.guan+1+(nr===0)} 关 ${DAYS[nr]}`,'red go')}</div></div>`;
+  <div class="in"><div class="ab own" style="bottom:${bot}px;height:${foot-12}px"><div class="flex" style="gap:12px">${(lamp?seated():seated().filter(Boolean)).map((x,k)=>x?pal(x.id,68,'button',(lamp?seatTag(k,S.lit[k]):'')+(full?`<span class="back">退 ${sellPrice(x.id)}</span>`:'')):`<span class="pal empty" style="--p:68px">${seatTag(k,S.lit[k])}</span>`).join('')}</div><div class="flex" style="gap:8px">${S.signs.map(lot).join('')}</div>${btn('next',`第 ${S.guan+1+(nr===0)} 关 ${DAYS[nr]}`,'red go')}</div></div>`;
 }
 // 过了一天的结算：铜钱从哪来一行一行跳出来。最后一关打完不再花钱，只报分
 function tallyHtml(){
@@ -401,7 +402,7 @@ function guidePage(tab='hu'){
     fen:()=>`<div class="flex eq"><span class="lab"><i class="b">${BASE[2]}</i><b>底分</b></span>×<span class="lab"><i class="f">3 番</i><b>番</b></span>=<span class="lab"><i class="t">${BASE[2]*3}</i><b>得分</b></span></div><p>胡牌张数越多，底分越高</p><p>牌型、道友和亮着的灯都会加番</p><p>先加番，再乘倍数</p>`,
     cal:()=>`<div class="yj"><p><span class="dot">宜</span>${run([9,10,11])}<em>做到可得奖励</em></p><p><span class="dot ji">忌</span>${run([18,18,18])}<em>忙日扣番，凶日该组不计底分</em></p></div><p>每关三天：平日、忙日、凶日，凶日只有忌</p><p>有些忌会限制换牌和胡牌</p><p>每天有一个当日花色，部分道友会用到</p>`,
     lamp:()=>`<div class="lamps big">${ROWS.map((r,i)=>`<span class="lamp on ${i===0?'next':''}">${LANTERN[i]}<b>${r}</b><small>${['条','中发白','万','筒','东南西北'][i]}</small></span>`).join('')}</div><p>从木到水依次点灯，红框是下一盏</p><p>胡牌中有对应的一组或一对，就能点亮</p><p>每亮一盏灯，加 1 番</p><p>五盏全亮时番数再 ×2，随后熄灭，重新点起</p>`,
-    pal:()=>`<div class="flex big gseat">${[['bear',0,1],['koi',1,1],['frog',2,0]].map(([f,k,on])=>pal(f,86,'span',seatTag(k,on))).join('')}</div><p>每位道友都有独特的效果，最多同行 ${MAX_FRIENDS} 位</p><p>每个座位对应一盏灯，灯亮时效果增强</p><p>在小卖部，或每天第一次操作前，点道友可以换座</p>`,
+    pal:()=>`<div class="flex big gseat">${[['bear',0,1],['koi',1,1],['frog',2,0]].map(([f,k,on])=>pal(f,86,'span',seatTag(k,on))).join('')}</div><p>每位道友都有独特的效果，最多同行 ${MAX_FRIENDS} 位</p><p>每个座位对应一盏灯，灯亮时效果增强</p><p>点道友查看说明，在弹窗里拖动可以换座</p>`,
     sign:()=>`<div class="flex gsign"><span class="stick big"><span>上上签</span></span><div><p>签只能使用一次，点签筒使用</p><p>最多持有 ${MAX_SIGNS} 支</p></div></div><hr><p>第三关起，凶日后偶尔出售符，下一关三天有效</p><div class="fus">${Object.keys(FU).map(k=>`<span>${fuArt(k,34)}</span><div><b>${FU[k].name}</b><p>${FU[k].text}</p></div>`).join('')}</div>`,
     shop:()=>`<div class="gshop">${ware(`<img src="${portrait('bear')}" alt="">`,'道友',`${PRICE[0]} 到 ${PRICE[3]}`,'下山时退还一半')}${ware(rollI,'换一批',ROLL_PRICE,'更换待选的道友')}${ware(tubeI,'求签',LOT_PRICE,'随机获得一支签')}${ware(bagI,'福袋',BAG_PRICE,`${BAG} 张牌选 1 张，加入牌堆`)}${ware(tile(33)+'<b class="mark">－</b>','舍牌',CUT_PRICE,'翻 5 张牌，最多移除 2 张')}${ware('<span class="asktri">'+tri('101')+'</span>','问卦',GUA_PRICE,'三卦选一卦升级')}</div><p>从第一关凶日起，每过一天获得 4 铜钱</p><p>每剩 1 次胡牌多得 1，过凶日多得 2</p><p>同一次进店，换一批、福袋和问卦每买一次贵 1</p>`,
     bag:()=>`<div class="flex gbag">${bagI}<p>打开福袋，从 ${BAG} 张牌中选 1 张加入牌堆</p></div><p>带印记的是开光牌，用它胡牌时触发效果</p><div class="marks">${Object.keys(MARKS).map((m,i)=>`<span class="tile">${face([4,10,22,31,15,33,27][i])}${badge(m)}</span><p>${MARKS[m].text}</p>`).join('')}</div>`,
@@ -452,13 +453,28 @@ function calPage(start=false){
 // 道友坐着的灯亮时多给什么
 const seatSay=(id,k)=>{const F=FRIENDS[id],s=seatOf(k);return !F||!F.f?`灯亮时，加 ${s.f} 番`:F.mul?`灯亮时，有乘的那把再多乘 ${s.m} 倍`:`灯亮时，加的分${times(s.n)}`};
 function friendPop(id){
-  const me=S.friends.find(x=>x.id===id),k=S.friends.indexOf(me),own=!!me,shop=own&&S.mode==='shop',seats=own&&opened(S,'lamp',S.mode==='shop'?1:0);let extra=own&&grown(id)?`<span>${grown(id)}</span>`:'';
+  const me=S.friends.find(x=>x.id===id),k=S.friends.indexOf(me),own=!!me,shop=own&&S.mode==='shop',lamp=own&&opened(S,'lamp',S.mode==='shop'?1:0);let extra=own&&grown(id)?`<span>${grown(id)}</span>`:'';
   if(own&&id==='myna'&&S.mode==='play')extra=`<span>${S.said&&S.said.length?`今天学了${S.said.map(k=>TYPES[k].name).join('、')}，加 ${S.said.reduce((a,k)=>a+TYPES[k].fan,0)} 番`:'今天还没学到'}</span>`;
   if(own&&FRIENDS[id].today&&S.mode==='play'&&opened(S,'cal'))extra=`<span class="flex todayhue">今天 ${hueTile(hueOf(S))}</span>`;
   if(own&&id==='fox'&&!shop&&S.rest!=='fox')extra=btn('fox',S.foxUsed?'这把用过了':sel.size===1?'变成…':'先挑 1 张牌','gold',S.foxUsed||sel.size!==1);
-  const can=canSeat(S),row=seats?`<div class="seats">${seated().map((x,i)=>`<button class="spot ${i===me.seat?'on':''}" data-act="sit:${id}:${i}" ${can&&i!==me.seat?'':'disabled'} aria-label="坐到${ROWS[i]}灯">${seatTag(i,S.lit[i])}${x?`<img src="${portrait(looks(x.id))}" alt="">`:'<span></span>'}</button>`).join('')}</div><small>${seatSay(id,me.seat)}</small>`:'';
-  pop(`<div class="info">${`<div class="flex who">${pal(id,row?72:92)}<div>${rareTag(id)}<span>${FRIENDS[id].text}</span></div></div>`}${extra}${row}<div class="row">${shop?btn('sell:'+k,`下山，退 ${coin(sellPrice(id))}`):''}${btn('close','好')}</div></div>`);
+  // 一排都是自己的道友：点谁看谁，按住拖到别的座就换座
+  const row=lamp||own&&S.friends.length>1?`<div class="seats">${seated().map((x,i)=>{const s=(lamp?seatTag(i,S.lit[i]):'')+(x?`<img src="${portrait(looks(x.id))}" alt="">`:'<span></span>');return x?`<button class="spot ${x===me?'on':''}" data-seat="${i}" data-act="see:${x.id}" aria-label="${named(x.id)}">${s}</button>`:`<div class="spot" data-seat="${i}">${s}</div>`}).join('')}</div><small>${[lamp?seatSay(id,me.seat):'',canSeat(S)?'拖动可换座':''].filter(Boolean).join('，')}</small>`:'';
+  pop(`<div class="info ${row?'mine':''}">${`<div class="flex who">${pal(id,row?72:92)}<div>${rareTag(id)}<span>${FRIENDS[id].text}</span>${row?extra:''}</div></div>`}${row?'':extra}${row}<div class="row">${shop?btn('sell:'+k,`下山，退 ${coin(sellPrice(id))}`):''}${btn('close','好')}</div></div>`);
 }
+// 弹窗里拖道友换座。动了 8 像素才算拖，不然算点；松手时离哪个座最近就坐哪，离原座最近或拖远了就回原位
+let drag=null,dropped=0;
+const spotNear=(x,y)=>{let b=null;for(const e of document.querySelectorAll('#popcard .spot')){const r=e.getBoundingClientRect(),d=Math.hypot(x-(r.left+r.right)/2,y-(r.top+r.bottom)/2);if(d<Math.max(r.width,r.height)&&(!b||d<b.d))b={e,d}}return b&&b.e!==drag.el?b.e:null};
+function dragEnd(){const el=drag.el;document.querySelector('.spot.to')?.classList.remove('to');el.classList.remove('lift');el.querySelector('img').style.transform='';drag=null}
+document.addEventListener('pointerdown',e=>{dropped=0;const el=e.target.closest?.('#popcard button.spot');if(!drag&&el&&!busy&&e.button===0&&canSeat(S))drag={el,id:e.pointerId,x:e.clientX,y:e.clientY,on:false}});
+document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;if(!drag.el.isConnected)return drag=null;
+  const x=e.clientX-drag.x,y=e.clientY-drag.y;if(!drag.on){if(Math.hypot(x,y)<8)return;drag.on=true;drag.el.setPointerCapture(e.pointerId)}
+  const el=drag.el,face=el.querySelector('img'),[a,b]=toStage(x,y),to=spotNear(e.clientX,e.clientY);el.classList.add('lift');face.style.transform=`translate(${a}px,${b}px) scale(1.25)`;
+  document.querySelectorAll('.spot.to').forEach(s=>s!==to&&s.classList.remove('to'));to?.classList.add('to')});
+document.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;if(!drag.on||!drag.el.isConnected)return drag=null;
+  const from=+drag.el.dataset.seat,to=spotNear(e.clientX,e.clientY);dropped=Date.now();dragEnd();
+  if(to&&moveSeat(S,from,+to.dataset.seat)){save();if(S.mode==='shop')veil();else draw();ACT.see(S.friends.find(x=>x.seat===+to.dataset.seat).id)}});
+document.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)dragEnd()});
+document.addEventListener('click',e=>{if(Date.now()-dropped<400){dropped=0;e.stopPropagation();e.preventDefault()}},true); // 拖完松手不算点
 // 第一次有灯时，放大给看一眼
 const lampPop=()=>pop(`<h1>五行灯</h1><div class="lamps big">${ROWS.map((r,i)=>`<span class="lamp on ${i===nextLamp(S)?'next':''}">${LANTERN[i]}<b>${r}</b><small>${['条','中发白','万','筒','东南西北'][i]}</small></span>`).join('')}</div><p>胡的牌里有框住的那种，灯就点上，再轮到下一盏</p><p>每盏加 1 番，五盏全亮，番数再 ×2，然后熄灭重新点</p><p>坐在亮灯下的道友更厉害</p>${btn('close','好','gold')}`);
 // 签文：抽到新的一支就换下一条，之后再看还是这条。讲到第几条记在本机，下一场接着往下
@@ -518,7 +534,7 @@ const ACT={
   bag:()=>{picked.clear();if(openBag(S)){save();veil()}},she:()=>{picked.clear();if(openCut(S)){save();veil()}},
   five:i=>{i=+i;const bag=S.shop.open.bag;if(picked.has(i))picked.delete(i);else{if(bag)picked.clear();if(picked.size<2)picked.add(i)}veil()},
   fiveno:()=>{S.shop.open.bag?takeBag(S,null):takeCut(S,[]);save();veil()},fiveok:()=>{const o=S.shop.open,a=[...picked];if(!a.length)return;o.bag?takeBag(S,o.bag[a[0]]):takeCut(S,a.map(i=>o.cut[i]));picked.clear();save();veil()},
-  sit:(id,k)=>{if(moveSeat(S,S.friends.find(x=>x.id===id).seat,+k)){save();if(S.mode==='shop')veil();else draw();open('friend',()=>friendPop(id))}},
+  see:id=>open('friend',()=>friendPop(id)),
   fan:t=>{pickFan(S,+t);save();veil()},keep:k=>{const kept=keepGroup(S,k===''?null:+k);fresh=new Set(S.hand.map((_,i)=>i).filter(i=>i>=kept));save();veil();fresh.clear()},
   fox:()=>{const [i]=sel;leftPop('变成哪一张',leftCounts(S),t=>{if(foxTurn(S,i,t))changed([i])})},
   use:k=>{const id=S.signs[k];if(SIGNS[id].any)return leftPop('变成哪一张',leftCounts(S),t=>changed(useSign(S,+k,[...sel],t)));changed(useSign(S,+k,[...sel]))}};

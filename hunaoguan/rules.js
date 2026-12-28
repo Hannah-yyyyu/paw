@@ -618,7 +618,8 @@ function useSign(S,k,sel=[],to=null,r=luck(S,'sign'+(S.tries||0))){
   S.signs.splice(k,1);S.began=true;return changed;
 }
 // 换座、换学谁：小卖部里，或者当天还没动手之前
-const canSeat=S=>S.mode==='shop'||(S.mode==='play'&&!S.began);
+// 随时能换座，胡的那一刻坐哪算哪；只有没过、打完时不行
+const canSeat=S=>!['miss','end'].includes(S.mode);
 function moveSeat(S,a,b){if(!canSeat(S)||a===b)return false;for(const x of S.friends)x.seat=x.seat===a?b:x.seat===b?a:x.seat;return true}
 function foxTurn(S,i,t){if(!has(S,'fox')||S.foxUsed)return false;S.hand[i]=t;S.foxUsed=S.began=true;return true}
 // 牌堆里每种还剩几张（不含手里的）
