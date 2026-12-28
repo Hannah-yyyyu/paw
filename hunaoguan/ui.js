@@ -561,8 +561,14 @@ function upgrade(S){
   // 2026-12-27 葫芦牌从每回合换一种改成整关同一种：打到一半的存档接着用当前那种，打完旧的那场后可以删掉
   if(rule(S,'wild')&&S.wildGuan===undefined){const p=JSON.parse(S.snap);p.wild=S.wild;p.wildGuan=p.guan;S.snap=JSON.stringify(p);S.wildGuan=S.guan}
   // 2026-12-27 凶日改成只有忌、目标分重定：旧黄历的凶日没有 k，补上折扣，还按原来的分打。打完旧的那场后可以删掉
-  const WAS={gourd:[550,1800,1900,4800,4900,6500],sword:[600,1700,1700,4900,4100,5300],board:[850,2200,1700,6000,3700,4800],lotus:[500,1300,1400,3600,3600,4700]}[S.guest]||[300,1050,1100,2700,2800,3700],fix=c=>c.forEach((d,r)=>{if(d.ji in ONLY)Object.assign(d,{yi:null,only:d.ji,ji:'same'});if(r===2&&!d.k)d.k=WAS[S.guan]/goalsOf(S)[S.guan][2]});
-  fix(S.cal);if(S.snap){const p=JSON.parse(S.snap);fix(p.cal);S.snap=JSON.stringify(p)}
+  const WAS={gourd:[550,1800,1900,4800,4900,6500],sword:[600,1700,1700,4900,4100,5300],board:[850,2200,1700,6000,3700,4800],lotus:[500,1300,1400,3600,3600,4700]}[S.guest]||[300,1050,1100,2700,2800,3700];
+  const fix=p=>p.cal.forEach((d,r)=>{
+    // 只有旧黄历没有 k。现在的黄历也会抽到“只认”，带着 k，不能动
+    if(d.ji in ONLY&&!d.k)Object.assign(d,{yi:null,only:d.ji,ji:'same'});
+    // 2026-12-28 以前没看 k，现在的“只认”凶日重开一次就多一条忌刻子。k 正好是这条“只认”在黄历表里的数，就是被改坏的，改回去
+    else if(d.only&&d.ji==='same'&&d.k===BOSS[p.guan][d.only]){d.ji=d.only;delete d.only}
+    if(r===2&&!d.k)d.k=WAS[p.guan]/goalsOf(S)[p.guan][2]});
+  fix(S);if(S.snap){const p=JSON.parse(S.snap);fix(p);S.snap=JSON.stringify(p)}
   if(S.mode==='end'&&S.guan<GUANS-1){S.mode='gua';S.guaOffer=shuffle(Object.keys(GUA),luck(S,'gua')).slice(0,3)}
   return S;
 }
