@@ -109,7 +109,7 @@ function stepsOf(h,real){
   for(const x of mk)if(kind(x).coins)say(x,{coins:kind(x).coins});
   const lit=h.lights[h.lights.length-1],own=h.groups.some(g=>tilesOf(g).some(t=>rowOf(t)===lit))&&(lit===nextLamp(S)||has(S,'any')),L=mk.find(x=>kind(x).lamp); // 最后这盏不是牌点的，就是“灯”点的
   if(L!==undefined&&h.lights.length&&!own)say(L,{say:'亮灯'});
-  for(const g of h.groups)usedOf(g).forEach((x,k)=>{const as=tilesOf(g)[k];if(as!==plain(x)&&mk.includes(x)&&kind(x).suit)say(x,{say:'当'+tileName(as)})});
+  for(const g of h.groups)usedOf(g).forEach((x,k)=>{const T=tilesOf(g),as=usedOf(g).length<T.length?T.find(t=>t%9===plain(x)%9)??plain(x):T[k];if(as!==plain(x)&&mk.includes(x)&&kind(x).suit)say(x,{say:'当'+tileName(as)})});
   return out;
 }
 const bub=c=>(c.b?`<span class="bub b">+${c.b}</span>`:'')+(c.f?`<span class="bub">${c.f>0?'+':''}${c.f} 番</span>`:'')+(c.m>1?`<span class="bub m">${times(c.m)}</span>`:'');

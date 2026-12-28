@@ -2,7 +2,7 @@
 // 样子是 HN1. 加正文加 4 个字的校验。正文只有字母、数字、- 和 _，粘贴时多出的空格换行不影响。
 // 两张表只能往后加，不能删也不能换次序，不然以前的码会读错。表里没有的名字照样能存，只是长一点。
 const CODE_HEAD='HN1.',B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-const CODE_FR='bear mouse parrot crane horse calico rabbits worm ducks crab frog firefly moth angler toad pixiu koi bee sloth turtle elephant tanuki owl myna sheep shiba monkey cat fox qilin lion hedgehog tapir gecko snake taotie phoenix hopper chameleon butterfly hamster squirrel candle spider mayfly pangolin rooster deer'.split(' ');
+const CODE_FR='bear mouse parrot crane horse calico rabbits worm ducks crab frog firefly moth angler toad pixiu koi bee sloth turtle elephant tanuki owl myna sheep shiba monkey cat fox qilin lion hedgehog tapir gecko snake taotie phoenix hopper chameleon butterfly hamster squirrel candle spider mayfly pangolin rooster deer sparrow roo egret'.split(' ');
 const CODE_ID='gourd sword board lotus basket donkey flute fan wan tiao tong zi same edge run mid mix pure sidui xi yao peng bath market kin small move trip drink visit lamp onlyWan onlyTiao onlyTong onlyPing onlyDuan onlySidui zhai lei xing cai'.split(' ');
 const CAL_KEYS=['yi','only','ji','ji2'];
 

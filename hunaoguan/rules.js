@@ -1,7 +1,7 @@
 // 胡闹观的规则。只算，不碰页面；页面和电脑试玩用同一份。
 // 牌：0-8 万，9-17 条，18-26 筒，27-33 东南西北中发白
 // 规则版本，战绩里会记。改了会影响分数的规则就换一个：月日加字母
-const RULES='1228d';
+const RULES='1228e';
 // 手牌、牌堆里一张牌是一个数字：0 到 33 是普通牌，34 以上是开光牌（34 × 第几种印记 + 是哪种牌）
 const plain=x=>x%34;
 const suitOf=x=>plain(x)<27?Math.floor(plain(x)/9):3;
@@ -13,16 +13,20 @@ const mixedRuns=(t,c)=>{const v=t%9,out=[];for(let s=Math.max(0,v-2);s<=Math.min
 // 这一组算哪种花色；花色不一样的那组不算任何一种
 const setSuit=g=>g.mix?-1:suitOf(g.t);
 // 列出手牌能拆出的所有“成组”办法：最多 maxSets 组 + 1 对
-function splits(hand,maxSets=2,ring=false,odds=[]){
+// more：布袋鼠（pouch）、念旧象（twin）少一张也算一组，use 里只有真有的那两张
+function splits(hand,maxSets=2,ring=false,odds=[],more={}){
   const c=Array(34).fill(0);hand.forEach(t=>c[t]++);const out=[],cur=[];
+  const twins=(t,u,sets,pair)=>{if(!more.twin||sets+2>maxSets)return;const a=runOf(u);
+    for(const x of a){const two=a.filter(y=>y!==x),all=[...a,...two];all.forEach(y=>c[y]--);if(all.every(y=>c[y]>=0)){cur.push({k:'run',t:u},{k:'run',t:u,use:two});go(t,sets+2,pair);cur.length-=2}all.forEach(y=>c[y]++)}};
   const go=(t,sets,pair)=>{
     while(t<34&&!c[t])t++;
     if(t>=34){out.push(cur.slice());return}
     if(sets<maxSets){
       if(c[t]>=3){c[t]-=3;cur.push({k:'same',t});go(t,sets+1,pair);cur.pop();c[t]+=3}
-      if(t<27&&t%9<7&&c[t+1]&&c[t+2]){c[t]--;c[t+1]--;c[t+2]--;cur.push({k:'run',t});go(t,sets+1,pair);cur.pop();c[t]++;c[t+1]++;c[t+2]++}
+      if(more.pouch&&t>26&&c[t]>=2&&!cur.some(g=>g.t===t&&g.use)){c[t]-=2;cur.push({k:'same',t,use:[t,t]});go(t,sets+1,pair);cur.pop();c[t]+=2}
+      if(t<27&&t%9<7&&c[t+1]&&c[t+2]){c[t]--;c[t+1]--;c[t+2]--;cur.push({k:'run',t});go(t,sets+1,pair);cur.pop();c[t]++;c[t+1]++;c[t+2]++;twins(t,t,sets,pair)}
       if(t<27)for(const o of odds)if(!cur.some(g=>g.odd===o.id))for(const q of o.f(t,c)){q.forEach(x=>c[x]--);cur.push(oddRun(o.id,q));go(t,sets+1,pair);cur.pop();q.forEach(x=>c[x]++)}
-      if(ring&&t<27&&t%9===0)for(const u of [t+7,t+8]){const a=runOf(u);if(a.every(x=>c[x])){a.forEach(x=>c[x]--);cur.push({k:'run',t:u});go(t,sets+1,pair);cur.pop();a.forEach(x=>c[x]++)}}
+      if(ring&&t<27&&t%9===0)for(const u of [t+7,t+8]){const a=runOf(u);if(a.every(x=>c[x])){a.forEach(x=>c[x]--);cur.push({k:'run',t:u});go(t,sets+1,pair);cur.pop();a.forEach(x=>c[x]++);twins(t,u,sets,pair)}}
     }
     if(!pair&&c[t]>=2){c[t]-=2;cur.push({k:'pair',t});go(t,sets,true);cur.pop();c[t]+=2}
     c[t]--;go(t,sets,pair);c[t]++;
@@ -58,20 +62,21 @@ const rule=(S,k)=>!!(S.guest&&GUESTS[S.guest][k]);
 function looseSplits(S,hand){
   const w=rule(S,'wild')?S.wild:-1,free=rule(S,'fan')?S.fans||[]:[],c=Array(34).fill(0),need=rule(S,'two')?2:3,maxSets=maxSetsOf(S),out=[];
   const pile=t=>w>=0?0:t<27?t%9:9,J=Array.from({length:10},()=>[]);
-  hand.forEach(t=>t===w||t>33||free.includes(t)?J[pile(plain(t))].push(t):c[t]++);if(w>=0)J[0].length=Math.min(J[0].length,4);
+  const own={...S.own};hand.forEach(t=>own[t]>0?(own[t]--,c[t]++):t===w||t>33||free.includes(t)?J[pile(plain(t))].push(t):c[t]++);if(w>=0)J[0].length=Math.min(J[0].length,4);
   const odds=oddsOf(S),any=Array(34).fill(1),G=[],P=[],lack=Array(10).fill(0),n=Array(34).fill(0),full=Array(34).fill(0),cur=[];
   const put=g=>{for(const [t,q] of g.m)for(let i=0;i<q;i++)if(++n[t]>c[t])lack[pile(t)]++;for(const t of tilesOf(g))full[t]++;cur.push(g)};
   const back=g=>{cur.pop();for(const t of tilesOf(g))full[t]--;for(const [t,q] of g.m)for(let i=0;i<q;i++)if(n[t]-->c[t])lack[pile(t)]--};
   const fits=g=>lack.every((k,i)=>k<=J[i].length)&&tilesOf(g).every(t=>full[t]<=4),add=(L,g)=>{put(g);if(fits(g))L.push(g);back(g)};
   for(let t=0;t<34;t++){
-    add(G,{k:'same',t,m:[[t,need]]});add(P,{k:'pair',t,m:[[t,2]]});
+    add(G,{k:'same',t,m:[[t,need]]});if(need>2&&t>26&&has(S,'pouch'))add(G,{k:'same',t,m:[[t,2]]});add(P,{k:'pair',t,m:[[t,2]]});
     if(t<27&&t%9<7)add(G,{k:'run',t,m:[[t,1],[t+1,1],[t+2,1]]});
     if(t<27)for(const o of odds)for(const q of o.f(t,any)){const g=oddRun(o.id,q);add(G,{...g,m:g.q.map(x=>[x,1])})}
   }
-  const emit=()=>{const left=c.slice(),pool=J.map(a=>a.slice());out.push(cur.map(g=>({k:g.k,t:g.t,...(g.q?{q:g.q,odd:g.odd,mix:g.mix}:{}),use:g.m.flatMap(([t,q])=>Array.from({length:q},()=>left[t]-->0?t:pool[pile(t)].pop()))})))};
+  const twin=has(S,'twin')&&maxSets>1,shorts=t=>runOf(t).map(x=>({k:'run',t,m:runOf(t).filter(y=>y!==x).map(y=>[y,1])}));
+  const emit=()=>{const left=c.slice(),pool=J.map(a=>a.slice());out.push(cur.map(g=>({k:g.k,t:g.t,...(g.q?{q:g.q,odd:g.odd,mix:g.mix}:{}),...(g.k==='run'&&g.m.length<3?{lamp:g.m.map(x=>x[0])}:{}),use:g.m.flatMap(([t,q])=>Array.from({length:q},()=>left[t]-->0?t:pool[pile(t)].pop()))})))};
   const go=(i,sets)=>{
     emit();for(const p of P){put(p);if(fits(p))emit();back(p)}
-    if(sets<maxSets)for(let j=i;j<G.length;j++){if(G[j].odd&&cur.some(g=>g.odd===G[j].odd))continue;put(G[j]);if(fits(G[j]))go(j,sets+1);back(G[j])}
+    if(sets<maxSets)for(let j=i;j<G.length;j++){if(G[j].odd&&cur.some(g=>g.odd===G[j].odd))continue;put(G[j]);if(fits(G[j])){go(j,sets+1);if(twin&&sets+2<=maxSets&&G[j].k==='run'&&!G[j].odd)for(const g of shorts(G[j].t)){put(g);if(fits(g))go(j,sets+2);back(g)}}back(G[j])}
   };
   go(0,0);
   const four=(i,k)=>{if(k===4)return emit();for(let j=i;j<P.length;j++){put(P[j]);if(fits(P[j]))four(j+1,k+1);back(P[j])}};
@@ -108,41 +113,98 @@ function realTiles(hand,G){
 }
 // 七星：东南西北中发白各一张，没有组也没有对子。葫芦牌能顶缺的那几张
 const STAR=[27,28,29,30,31,32,33];
-function starWay(S,hand){const w=rule(S,'wild')?S.wild:-1;let J=hand.filter(t=>t===w).length;const G=STAR.map(t=>({k:'one',t,use:[t!==w&&hand.includes(t)?t:w]}));return G.filter(g=>g.use[0]===w).length<=J?[G]:[]}
+function starWay(S,hand){
+  const w=rule(S,'wild')?S.wild:-1,spare=hand.filter(t=>t===w);if(has(S,'blank')&&w!==BLANK)spare.push(...hand.filter(t=>t===BLANK).slice(1));
+  const G=STAR.map(t=>{if(t!==w&&hand.includes(t))return {k:'one',t,use:[t]};const x=spare.shift();return {k:'one',t,use:[x],...(x!==undefined&&x!==w?{lamp:[x]}:{})}});
+  return G.every(g=>g.use[0]!==undefined)?[G]:[];
+}
 function waysOf(S,hand){
   const own=hand.every(x=>x<34);if(own)return [...waysOf0(S,hand),...starWay(S,hand)];
   const w=rule(S,'wild')?S.wild:-1,free=x=>markAt(x)==='cai'&&plain(x)<27&&plain(x)!==w,h=hand.map(x=>free(x)?x:plain(x)),real=hand.filter(x=>!free(x)); // 只有“彩”带着印记进去分组
   return [...(!rule(S,'fan')&&suitless(S,h)||waysOf0(S,h)),...starWay(S,h)].flatMap(G=>realTiles(real,G));
 }
-const waysOf0=(S,hand)=>has(S,'hue')?[...waysAs(S,hand),...hueWays(S,hand)]:waysAs(S,hand);
-const waysAs=(S,hand)=>[...(rule(S,'wild')||rule(S,'two')||rule(S,'fan')?looseSplits(S,hand):[...splits(hand,maxSetsOf(S),rule(S,'ring'),oddsOf(S)),...fourPairs(hand),...(rule(S,'gap')?gapLong(hand):[])]),...(has(S,'web')?webLong(S,hand):[])];
+const waysOf0=(S,hand)=>has(S,'blank')&&!(rule(S,'wild')&&S.wild===BLANK)?blankWays(S,hand):edgeWays(S,hand);
+// few：外面已经换过牌了，变色龙看整手牌时就只再变 1 张，免得太慢；玩家挑好的牌（最多 11 张）不限
+const edgeWays=(S,hand,few)=>[...hueAll(S,hand,few),...(has(S,'edge')?[...new Set(hand)].filter(t=>EDGE[t]!==undefined&&!(rule(S,'wild')&&t===S.wild)).flatMap(t=>swapWays(S,hand,[[t,EDGE[t]]],(T,h)=>hueAll(T,h,true))):[])];
+// 葫芦、玉板、芭蕉扇本来就慢，看整手牌时换过一种就不再套别的
+const slowHand=(S,hand)=>hand.length>11&&(rule(S,'wild')||rule(S,'two')||rule(S,'fan'));
+const hueAll=(S,hand,few)=>few&&slowHand(S,hand)?waysAs(S,hand):has(S,'hue')?[...nearWays(S,hand),...hueWays(S,hand,few)]:nearWays(S,hand);
+// 横行蟹：一和二、八和九互相当
+const EDGE={};for(const s of [0,9,18])for(const [a,b] of [[0,1],[7,8]]){EDGE[s+a]=s+b;EDGE[s+b]=s+a}
+// 白鹭：几张白板各当东南西北中发里的一种；点灯还看白板自己。看整手牌时最多当 4 张，免得太慢；玩家挑好的牌不限
+function blankWays(S,hand){
+  const n=Math.min(hand.filter(t=>t===BLANK).length,slowHand(S,hand)?1:hand.length>11?4:11),out=edgeWays(S,hand);
+  // 换过的都要用上，所以当成的那种至少得有两张（葫芦牌能补，不管），最多四种
+  const ok=L=>{const K=[...new Set(L)];return K.length<5&&(rule(S,'wild')||K.every(u=>L.filter(x=>x===u).length+hand.filter(t=>t===u).length>1))};
+  const go=(L,from)=>{if(L.length&&ok(L))out.push(...swapWays(S,hand,L.map(u=>[BLANK,u]),(T,h)=>edgeWays(T,h,true)));if(L.length<n)for(let u=from;u<BLANK;u++)go([...L,u],u)};
+  go([],27);return out;
+}
+// 点灯看的那几张：缺的那张不算
+const lampOf=g=>g.lamp||(g.k==='run'&&usedOf(g).length<3?usedOf(g):tilesOf(g).slice(0,g.k==='same'?usedOf(g).length:9));
+// 分好以后换回手里真正的那几张。have 是没换过的牌，swaps 是 [手里的牌, 当成的牌]。换成的牌只能是它自己，不能再当葫芦牌、扇过的牌去顶别的；换了却没用上，或者归不回去，就返回 null
+function giveBack(G,have,swaps){
+  const left=have.slice(),pool=swaps.slice(),H=G.map(g=>({use:usedOf(g).slice(),lamp:lampOf(g).slice()})),done=H.map(h=>h.use.map(()=>false));
+  for(const b of new Set(swaps.map(x=>x[1])))for(let i=0;i<H.length;i++){
+    let over=H[i].use.filter(u=>u===b).length-H[i].lamp.filter(u=>u===b).length;
+    for(let j=0;over>0;j++)if(H[i].use[j]===b){if(left[b]<1)return null;left[b]--;done[i][j]=true;over--}
+  }
+  H.forEach((h,i)=>h.use.forEach((u,j)=>{if(done[i][j])return;if(left[u]>0){left[u]--;return}const k=pool.findIndex(p=>p[1]===u);if(k<0)return;const a=pool.splice(k,1)[0][0];h.lamp[h.lamp.indexOf(u)]=a;h.use[j]=a}));
+  return pool.length?null:G.map((g,i)=>({...g,...H[i]}));
+}
+// 把手里几张 a 当成 b 再分组，换过的都得用上
+// 换成的恰好是葫芦牌、扇过的那种：记下有几张（own），分组时只当它自己
+function ownOf(S,swaps){const own={...S.own};for(const [,b] of swaps)if(rule(S,'wild')&&b===S.wild||rule(S,'fan')&&(S.fans||[]).includes(b))own[b]=(own[b]||0)+1;return {...S,own}}
+function swapWays(S,hand,swaps,ways){
+  const own=hand.slice();for(const [a] of swaps)own.splice(own.indexOf(a),1);
+  const have=Array(34).fill(0);own.forEach(t=>have[t]++);
+  return ways(ownOf(S,swaps),[...own,...swaps.map(x=>x[1])]).map(G=>giveBack(G,have,swaps)).filter(Boolean);
+}
+const nearWays=(S,hand)=>has(S,'near')?[...waysAs(S,hand),...nearFour(S,hand)]:waysAs(S,hand);
+// 鸳鸯：四对里有一对是挨着的两张，这两张还是各算各的
+function nearFour(S,hand){
+  const out=[];
+  for(let t=0;t<26;t++)if(t%9<8&&hand.includes(t)&&hand.includes(t+1)){
+    const rest=hand.slice();rest.splice(rest.indexOf(t),1);rest.splice(rest.indexOf(t+1),1);
+    const own=[...new Set(rest)].filter(u=>rest.filter(x=>x===u).length>1).map(u=>({k:'pair',t:u}));
+    const w=rule(S,'wild')?S.wild:-1,free=u=>u===w||rule(S,'fan')&&S.fans.includes(u);
+    const P=w<0&&!rule(S,'fan')?own:loosePairs(rest,free,w);
+    for(let a=0;a<P.length;a++)for(let b=a+1;b<P.length;b++)for(let c=b+1;c<P.length;c++){
+      const G=[P[a],P[b],P[c]];if(new Set(G.map(g=>g.t)).size<3||G.some(g=>g.t===t))continue;
+      const left=rest.slice();if(!G.flatMap(usedOf).every(u=>{const k=left.indexOf(u);if(k<0)return false;left.splice(k,1);return true}))continue;
+      out.push([...G,{k:'pair',t,q:[t,t+1]}]);
+    }
+  }
+  return out;
+}
+// 有葫芦牌、扇过的牌时能凑的对子：两张真的，或者一张真的加一张顶上的
+const loosePairs=(hand,free,w)=>[...Array(34).keys()].flatMap(t=>{const own=hand.filter(x=>x===t).length,sub=[...new Set(hand)].filter(x=>free(x)&&x!==t&&(x===w||t<27&&x%9===t%9));return [...(own>1?[{k:'pair',t}]:[]),...(own?sub.map(x=>({k:'pair',t,use:[t,x]})):[])]});
+const BLANK=33;
+const waysAs=(S,hand)=>[...(rule(S,'wild')||rule(S,'two')||rule(S,'fan')?looseSplits(S,hand):[...splits(hand,maxSetsOf(S),rule(S,'ring'),oddsOf(S),{pouch:has(S,'pouch'),twin:has(S,'twin')}),...fourPairs(hand),...(rule(S,'gap')?gapLong(hand):[])]),...(has(S,'web')?webLong(S,hand):[])];
 // 变色龙：当天那种花色的牌，每一张都能当另外两种
 const hueOf=(S,round=S.round)=>S.cal[round].hue;
 // 把要变的几张换过去再分组。变了却没用上的，和没变是一回事，不重复列。看整手牌时最多变 4 张，免得太慢；葫芦、玉板、芭蕉扇本来就慢，最多变 2 张。玩家挑好的牌不限
-function hueWays(S,hand){
-  const d=hueOf(S),w=rule(S,'wild')?S.wild:-1,on=t=>t<27&&t!==w&&suitOf(t)===d,A=hand.filter(on).sort((a,b)=>a-b),rest=hand.filter(t=>!on(t)),loose=rule(S,'wild')||rule(S,'two')||rule(S,'fan'),most=hand.length>11?loose?2:4:A.length,out=[];
+function hueWays(S,hand,few){
+  const d=hueOf(S),w=rule(S,'wild')?S.wild:-1,on=t=>t<27&&t!==w&&suitOf(t)===d,A=hand.filter(on).sort((a,b)=>a-b),rest=hand.filter(t=>!on(t)),loose=rule(S,'wild')||rule(S,'two')||rule(S,'fan'),most=hand.length>11?few?1:loose?2:4:A.length,out=[];
   const go=(i,as,turned)=>{
     if(i<A.length){for(let s=0;s<3;s++)if((s===d||turned<most)&&!(i&&A[i]===A[i-1]&&s<suitOf(as[i-1])))go(i+1,[...as,s*9+A[i]%9],turned+(s!==d));return}
     if(!turned)return;
-    const have=Array(35).fill(0);rest.forEach(t=>have[t]++);as.forEach((t,k)=>{if(t===A[k])have[t]++});
-    for(const G of waysAs(S,[...rest,...as])){
-      const left=have.slice(),pool=as.map((t,k)=>[t,A[k]]).filter(([t,own])=>t!==own),H=G.map(g=>{const lamp=tilesOf(g).slice(),use=usedOf(g).map(u=>{if(left[u]>0){left[u]--;return u}const k=pool.findIndex(p=>p[0]===u);if(k<0)return u;const own=pool.splice(k,1)[0][1];lamp[lamp.indexOf(u)]=own;return own});return {...g,use,lamp}}); // lamp：点灯还看原来的花色
-      if(!pool.length)out.push(H);
-    }
+    const have=Array(34).fill(0);rest.forEach(t=>have[t]++);as.forEach((t,k)=>{if(t===A[k])have[t]++});
+    const swaps=as.map((t,k)=>[A[k],t]).filter(([own,t])=>t!==own),T=ownOf(S,swaps),h=[...rest,...as];
+    for(const G of slowHand(S,hand)?waysAs(T,h):nearWays(T,h)){const H=giveBack(G,have,swaps);if(H)out.push(H)}
   };
   go(0,[],0);return out;
 }
 // 蜘蛛：一到八或二到九，每个数一张，最多两种花色。蚱蜢也在时能跳过中间一个数，跳的那格两边的花色都要亮着灯
 const TWO_SUITS=[[0,1],[0,2],[1,0],[1,2],[2,0],[2,1]];
 function webLong(S,hand){
-  const w=rule(S,'wild')?S.wild:-1,J=w>=0?hand.filter(t=>t===w).length:0,lit=t=>S.lit[rowOf(t)],hop=S.friends.some(x=>x.id==='hopper'&&x.id!==S.rest),out=[],seen=new Set();
+  const w=rule(S,'wild')?S.wild:-1,mine=t=>(S.own||{})[t]>0,J=w>=0?hand.filter(t=>t===w).length-((S.own||{})[w]||0):0,lit=t=>S.lit[rowOf(t)],hop=S.friends.some(x=>x.id==='hopper'&&x.id!==S.rest),out=[],seen=new Set();
   const fans=rule(S,'fan')?hand.filter(t=>t<27&&(S.fans||[]).includes(t)):[]; // 芭蕉扇扇过的牌花色随便当，葫芦牌顶哪个数都行
   for(let skip=0;skip<9;skip++){
     const mid=skip>0&&skip<8;if(mid&&!hop)continue;
     for(const pair of TWO_SUITS){
       let left=J;const N=[];
       for(let i=0;i<9;i++)if(i!==skip){
-        const L=pair.map(s=>s*9+i).filter(t=>!mid||Math.abs(i-skip)>1||lit(t)),own=L.find(t=>t!==w&&hand.includes(t)),fan=fans.find(t=>t%9===i);
+        const L=pair.map(s=>s*9+i).filter(t=>!mid||Math.abs(i-skip)>1||lit(t)),own=L.find(t=>(t!==w||mine(t))&&hand.includes(t)),fan=fans.find(t=>t%9===i);
         if(own!==undefined)N.push([own,own]);else if(L.length&&fan!==undefined)N.push([L[0],fan]);else if(L.length&&left-->0)N.push([L[0],w]);else break;
       }
       const key=N.join('|');if(N.length<8||seen.has(key))continue;seen.add(key);
@@ -174,8 +236,8 @@ const FRIENDS={
   calico:{name:'三花猫',rare:0,text:'万、筒、条都有，加 4 番',f:c=>[0,[0,1,2].every(s=>c.tiles.some(t=>suitOf(t)===s))?4:0]},
   rabbits:{name:'三胞胎兔',mul:1,rare:1,text:'胡到两组刻子，番数再 ×2',f:c=>[0,0,c.sets.filter(g=>g.k==='same').length>1?2:1]},
   worm:{name:'蜈蚣',rare:0,text:'每组顺子，加 15 底分',f:c=>[15*c.sets.filter(g=>g.k==='run').length]},
-  ducks:{name:'鸳鸯',rare:1,text:'当天花色的那一对，加 8 番',today:1,f:c=>[0,c.pair>=0&&suitOf(c.pair)===c.hue?8:0]},
-  crab:{name:'横行蟹',rare:0,text:'每张一或九，加 1 番',f:c=>[0,c.tiles.filter(isTerm).length]},
+  ducks:{name:'鸳鸯',rare:2,text:'四对里有一对，可以是挨着的两张',near:1},
+  crab:{name:'横行蟹',rare:2,text:'每把有一张，一二、八九能互相当',edge:1},
   frog:{name:'大肚蛙',rare:2,text:'最多能胡 11 张，还能凑一条龙',belly:1},
   firefly:{name:'萤火虫',rare:1,text:'每回合开始，先点亮一盏灯',start:1},
   moth:{name:'守灯蛾',rare:0,text:'每亮着一盏灯，加 5 底分',f:c=>[5*c.lit]},
@@ -186,7 +248,7 @@ const FRIENDS={
   bee:{name:'采药蜂',rare:1,text:'每点满一圈灯，永久加 12 底分，最多 60',grow:1,f:(c,me)=>[Math.min(60,12*me.n)]},
   sloth:{name:'树懒',rare:0,text:'这一把没换过牌，加 30 底分',f:c=>[c.used?0:30]},
   turtle:{name:'懒龟',rare:0,text:'每有一盏灯还没亮，加 5 底分',f:c=>[5*(5-c.lit)]},
-  elephant:{name:'念旧象',rare:0,text:'胡的张数和上一把一样，加 25 底分',f:c=>[c.size&&c.prev===c.size?25:0]},
+  elephant:{name:'念旧象',rare:2,text:'凑一般高时，第二组顺子只要两张',twin:1},
   tanuki:{name:'拾荒狸',rare:0,text:'这回合每换掉一张东南西北中发白，加 3 底分',f:c=>[3*c.toss]},
   owl:{name:'守夜枭',rare:1,text:'每回合多胡 1 次',play:1},
   myna:{name:'学舌八哥',rare:1,text:'今天胡过的牌型，后面每把都再加一遍它的番',f:c=>[0,c.said]},
@@ -209,6 +271,9 @@ const FRIENDS={
   hopper:{name:'蚱蜢',rare:1,text:'亮着灯的花色，能跳一格凑顺子，每把一次',odd:(S,t,c)=>S.lit[rowOf(t)]?[[1,3],[2,3]].filter(d=>t%9<6&&c[t+d[0]]&&c[t+d[1]]).map(d=>[t,t+d[0],t+d[1]]):[]},
   chameleon:{name:'变色龙',rare:3,text:'当天花色的牌，能当另外两种花色，点灯还算原来的',hue:1,today:1},
   butterfly:{name:'花蝴蝶',rare:2,text:'每把有一组顺子，可以不看花色',odd:(S,t,c)=>mixedRuns(t,c)},
+  sparrow:{name:'错步雀',rare:1,text:'两种花色的顺子只差一格，也算喜相逢',step:1},
+  roo:{name:'布袋鼠',rare:1,text:'东南西北中发白，两张就能当刻子',pouch:1},
+  egret:{name:'白鹭',rare:1,text:'白板能当东南西北中发任何一张',blank:1},
   // 招财
   hamster:{name:'仓鼠',rare:1,text:'每点亮一盏新灯，多给 1 铜钱',lampCoin:1},
   squirrel:{name:'松鼠',rare:1,text:'过关那把打完，手里每剩一对，多给 1 铜钱，最多 3',saver:1},
@@ -293,12 +358,15 @@ const DAYS=['平日','忙日','凶日'],DAY_X=[1,1,2,2,3,3],FINE=[2,2,2,4,4,4]; 
 // 牌型。胡 8 张以上才算，七星只要 7 张；four 是四对也能叠的；番数按难做的程度定（types.js 量出来的：盯着做能成的比例越低，番越高），能叠加；no 是已经包含在里面、不重复算的；key 是牌型表里要点亮的组或牌
 const isRun=g=>g.k==='run',GREEN=[10,11,12,14,16,32];
 const numsOf=g=>tilesOf(g).map(t=>t%9).join();
+const offOne=c=>c.sets.some((a,i)=>c.sets.some((b,j)=>j>i&&isRun(a)&&isRun(b)&&!a.mix&&!b.mix&&suitOf(a.t)!==suitOf(b.t)&&nearRun(a,b)));
+const nearRun=(a,b)=>{const [x,y]=[a,b].map(g=>tilesOf(g).map(t=>t%9).sort((p,q)=>p-q));return [1,-1].some(d=>x.every((v,i)=>v+d===y[i]))};
 const pairs=(c,f)=>c.sets.some((a,i)=>c.sets.some((b,j)=>j>i&&isRun(a)&&isRun(b)&&!a.mix&&!b.mix&&numsOf(a)===numsOf(b)&&f(suitOf(a.t),suitOf(b.t))));
+const kinds=(c,a,b)=>new Set(c.groups.map(g=>g.t).filter(t=>t>=a&&t<=b)).size; // 三元、四喜要几种齐全，重复的不算
 const TYPES={
   ping:{name:'平胡',fan:2,note:'全是顺子',eg:[[1,2,3],[22,23,24],[14,14]],key:[0,1],ok:c=>c.sets.every(isRun)},
   duan:{name:'断幺九',fan:2,four:1,note:'每张都是二到八',eg:[[2,3,4],[23,23,23],[15,15]],ok:c=>c.tiles.every(t=>t<27&&!isTerm(t))},
   sidui:{name:'四对',fan:2,four:1,note:'四个不同的对子',eg:[[1,1],[13,13],[23,23],[31,31]],ok:c=>c.four},
-  xi:{name:'喜相逢',fan:3,note:'两种花色，数字一样的顺子',eg:[[3,4,5],[21,22,23],[31,31]],key:[0,1],ok:c=>pairs(c,(a,b)=>a!==b)},
+  xi:{name:'喜相逢',fan:3,note:'两种花色，数字一样的顺子',eg:[[3,4,5],[21,22,23],[31,31]],key:[0,1],ok:c=>pairs(c,(a,b)=>a!==b)||c.step&&offOne(c)},
   hun:{name:'混一色',fan:3,four:1,note:'万筒条只用一种，加东南西北中发白',eg:[[10,11,12],[27,27,27],[15,15]],ok:c=>c.suits.size===2&&c.suits.has(3)},
   qing:{name:'清一色',fan:4,four:1,note:'万筒条只用一种',eg:[[0,1,2],[4,5,6],[7,7]],ok:c=>c.suits.size===1&&!c.suits.has(3)},
   yao:{name:'全带幺',fan:4,four:1,note:'每组每对都带一、九，或东南西北中发白',eg:[[0,1,2],[24,25,26],[30,30]],key:t=>t>26||isTerm(t),ok:c=>c.groups.every(g=>tilesOf(g).some(t=>t>26||isTerm(t)))},
@@ -309,12 +377,12 @@ const TYPES={
   ziyi:{name:'字一色',fan:16,four:1,note:'全是东南西北中发白',eg:[[27,27,27],[33,33,33],[29,29]],ok:c=>c.tiles.every(t=>t>26),no:['peng','yao']},
   lv:{name:'绿一色',fan:20,four:1,note:'只用二三四六八条和发',eg:[[10,11,12],[14,14,14],[32,32]],ok:c=>c.tiles.every(t=>GREEN.includes(t)),no:['hun','duan']},
   yaojiu:{name:'清幺九',fan:24,four:1,note:'只有万筒条的一和九',eg:[[0,0,0],[17,17,17],[18,18]],ok:c=>c.tiles.every(isTerm),no:['peng','yao']},
-  xiaosan:{name:'小三元',fan:40,note:'中发白，两组刻子加一对',eg:[[31,31,31],[32,32,32],[33,33]],ok:c=>c.pair>30&&c.sets.filter(g=>g.t>30).length===2,no:c=>c.sets.length===2?['ziyi','peng','yao']:[]},
+  xiaosan:{name:'小三元',fan:40,note:'中发白，两组刻子加一对',eg:[[31,31,31],[32,32,32],[33,33]],ok:c=>c.pair>30&&c.sets.filter(g=>g.t>30).length===2&&kinds(c,31,33)===3,no:c=>c.sets.length===2?['ziyi','peng','yao']:[]},
   tong:{name:'三色同顺',fan:20,big:1,note:'三种花色，数字一样的顺子',eg:[[1,2,3],[10,11,12],[19,20,21],[31,31]],key:[0,1,2],ok:c=>c.sets.length===3&&c.sets.every(isRun)&&new Set(c.sets.map(setSuit)).size===3&&!c.sets.some(g=>g.mix)&&new Set(c.sets.map(numsOf)).size===1,no:['xi']},
   long:{name:'一条龙',fan:24,big:1,note:'一种花色，一到九连起来',eg:[[9,10,11],[12,13,14],[15,16,17],[3,3]],key:[0,1,2],ok:c=>!c.gap&&c.sets.length===3&&c.sets.every(isRun)&&new Set(c.sets.flatMap(tilesOf).map(suitOf)).size===1&&new Set(c.sets.flatMap(tilesOf).map(t=>t%9)).size===9},
-  dasan:{name:'大三元',fan:88,big:1,note:'中发白，三组刻子',eg:[[31,31,31],[32,32,32],[33,33,33],[4,4]],key:[0,1,2],ok:c=>c.sets.filter(g=>g.t>30).length===3,no:['peng','hun']},
-  xiaosi:{name:'小四喜',fan:88,big:1,note:'东南西北，三组刻子加一对',eg:[[27,27,27],[28,28,28],[29,29,29],[30,30]],ok:c=>c.sets.filter(g=>g.t>26&&g.t<31).length===3&&c.pair>26&&c.pair<31,no:['ziyi','peng','yao']}};
-const typeOn=(S,k)=>!TYPES[k].small||rule(S,'gap')||has(S,'web'),noteOf=(S,k)=>k==='zhi'&&rule(S,'gap')?'一种花色，一到九缺一张，纸驴顶上':TYPES[k].note; // 小龙：张果老那场里、有蜘蛛时才有
+  dasan:{name:'大三元',fan:88,big:1,note:'中发白，三组刻子',eg:[[31,31,31],[32,32,32],[33,33,33],[4,4]],key:[0,1,2],ok:c=>c.sets.length===3&&c.sets.every(g=>g.t>30)&&new Set(c.sets.map(g=>g.t)).size===3,no:['peng','hun']},
+  xiaosi:{name:'小四喜',fan:88,big:1,note:'东南西北，三组刻子加一对',eg:[[27,27,27],[28,28,28],[29,29,29],[30,30]],ok:c=>c.sets.filter(g=>g.t>26&&g.t<31).length===3&&c.pair>26&&c.pair<31&&kinds(c,27,30)===4,no:['ziyi','peng','yao']}};
+const typeOn=(S,k)=>!TYPES[k].small||rule(S,'gap')||has(S,'web'),noteOf=(S,k)=>k==='zhi'&&rule(S,'gap')?'一种花色，一到九缺一张，纸驴顶上':k==='xi'&&has(S,'step')?'两种花色的顺子，数字一样或差一格':TYPES[k].note; // 小龙：张果老那场里、有蜘蛛时才有
 function typesOf(c,min=8){
   if(c.star)return ['xing'];
   if(c.size<min)return [];
@@ -338,8 +406,8 @@ const GUA_BASE=20,guaOf=(k,n)=>[GUA_BASE*n,0,1+(['zhen','xun','li'].includes(k)?
 // 新东西一样一样出来：第几个回合（0 起）开始有
 const OPEN={friends:1,cal:2,lamp:3,shop:3,sign:6};
 const stepOf=S=>S.guan*3+S.round,opened=(S,k,ahead=0)=>stepOf(S)+ahead>=OPEN[k];
-const FIRST=['bear','crane','calico','worm','crab','sloth']; // 第一位道友从最好懂的里挑
-const useful=(S,f)=>!(f==='calico'&&rule(S,'cut')); // 吕洞宾天天斩掉一门，三花猫凑不齐万筒条，就不摆出来
+const FIRST=['bear','crane','calico','worm','mayfly','sloth']; // 第一位道友从最好懂的里挑
+const useful=(S,f)=>!(f==='calico'&&rule(S,'cut')||f==='roo'&&rule(S,'two')); // 吕洞宾天天斩掉一门，三花猫凑不齐万筒条；曹国舅本来就两张当三张，用不上布袋鼠。都不摆出来
 const LAMP_FRIENDS=['firefly','moth','angler','bee','qilin','phoenix','hopper','hamster','candle','rooster','sheep','turtle'];
 const pickOne=(a,r)=>a[Math.floor(r()*a.length)];
 // 五个座位对五盏灯：坐的那盏亮着，他的加成就放大这么多倍
@@ -412,7 +480,7 @@ function startRound(S,r){sit(S);
   S.snap=null;S.snap=JSON.stringify(S); // 没过就从这里重来
   const deal=r||luck(S,'deal'+(S.tries||0)); // 重来的牌和上一次不一样
   S.wall=shuffle(deckTiles(S),deal);S.hand=S.wall.splice(0,HAND);
-  Object.assign(S,{mode:'play',began:false,done:0,said:[],got:0,plays:PLAYS+(has(S,'play')?1:0)+bans(S,'plays'),swaps:SWAPS+bans(S,'swaps')+(S.fu==='xing'?4:0),thunder:S.fu==='lei',used:0,found:0,foxUsed:false,prev:0,toss:0,next:{mul:1,fan:0},shop:null});
+  Object.assign(S,{mode:'play',began:false,done:0,said:[],got:0,plays:PLAYS+(has(S,'play')?1:0)+bans(S,'plays'),swaps:SWAPS+bans(S,'swaps')+(S.fu==='xing'?4:0),thunder:S.fu==='lei',used:0,found:0,foxUsed:false,toss:0,next:{mul:1,fan:0},shop:null});
   if(opened(S,'lamp')&&has(S,'start')&&!bans(S,'dark')&&S.lit.filter(Boolean).length<4)S.lit[nextLamp(S)]=true;
   if(rule(S,'cut')){S.cut=null;S.mode='cut'}
   if(rule(S,'basket')){S.basket=[];S.picked=false}
@@ -458,8 +526,8 @@ function score(S,groups){
   const els=[...new Set(groups.flatMap(g=>g.lamp||tilesOf(g)).map(rowOf))],nx=nextLamp(S);
   const lamp=opened(S,'lamp'),lights=!lamp||bans(S,'dark')?[]:has(S,'any')?els.filter(e=>!S.lit[e]):els.includes(nx)?[nx]:[];
   const real=groups.flatMap(usedOf),mk=groups.flatMap(g=>usedOf(g).filter(x=>x>33).map(x=>({x,g,M:MARKS[markAt(x)]})));if(lamp&&!bans(S,'dark')&&mk.some(o=>o.M.lamp)){const x=S.lit.findIndex((on,i)=>!on&&!lights.includes(i));if(x>=0)lights.push(x)}
-  const c={groups,sets,four,star,gap,size:star?7:four||gap?8:3*n+(pair?2:0),tiles:groups.flatMap(tilesOf),suits:new Set(groups.flatMap(tilesOf).map(suitOf)),done:S.done||0,fresh:lights.length,swaps:S.swaps,used:S.used,prev:S.prev,toss:S.toss,coins:S.coins,friends:S.friends.length,lit:S.lit.filter(Boolean).length+lights.length};
-  c.hue=opened(S,'cal')?hueOf(S):-1;c.said=(S.said||[]).reduce((a,k)=>a+TYPES[k].fan,0);c.near=me=>lamp?S.friends.filter(x=>Math.abs(x.seat-me.seat)===1&&(S.lit[x.seat]||lights.includes(x.seat))).length:0;
+  const c={groups,sets,four,star,gap,size:star?7:four||gap?8:3*n+(pair?2:0),tiles:groups.flatMap(tilesOf),suits:new Set(groups.flatMap(tilesOf).map(suitOf)),done:S.done||0,fresh:lights.length,swaps:S.swaps,used:S.used,toss:S.toss,coins:S.coins,friends:S.friends.length,lit:S.lit.filter(Boolean).length+lights.length};
+  c.step=has(S,'step');c.hue=opened(S,'cal')?hueOf(S):-1;c.said=(S.said||[]).reduce((a,k)=>a+TYPES[k].fan,0);c.near=me=>lamp?S.friends.filter(x=>Math.abs(x.seat-me.seat)===1&&(S.lit[x.seat]||lights.includes(x.seat))).length:0;
   c.pair=pair?groups.find(g=>g.k==='pair').t:-1;c.types=typesOf(c,rule(S,'small')?5:8);
   const day=opened(S,'cal')?S.cal[S.round]:{},chips=[];
   let base=0,fan=1,mul=1;
@@ -486,10 +554,12 @@ function score(S,groups){
   fan=Math.max(1,fan);
   return {groups,size:c.size,types:c.types,raw,counted,base,fan,mul,total:Math.round(base*fan*mul),chips,lights,bad:S.round===2?bad:[],coins:gain+(has(S,'lampCoin')?lights.length:0)+S.friends.reduce((a,x)=>a+(x.id!==S.rest&&FRIENDS[x.id].coins?FRIENDS[x.id].coins(c):0),0)};
 }
-// 分最高的胡法；exact 时必须正好用完这些牌
+// 有几组不是手里原样凑成的：怪顺子、少一张的、拿别的牌顶的
+const bent=G=>G.filter(g=>g.odd||g.web||g.q||g.use&&g.use.map(plain).join()!==tilesOf(g).join()).length;
+// 分最高的胡法；分数、张数都一样，就摆正常凑成的那副。exact 时必须正好用完这些牌
 function best(S,hand=S.hand,exact=false){
   let b=null;
-  for(const g of waysOf(S,hand)){const s=score(S,g);if(!s||(exact&&s.size!==hand.length))continue;if(!b||s.total>b.total||(s.total===b.total&&s.size<b.size))b=s}
+  for(const g of waysOf(S,hand)){const s=score(S,g);if(!s||(exact&&s.size!==hand.length))continue;if(!b||s.total>b.total||s.total===b.total&&(s.size<b.size||s.size===b.size&&bent(s.groups)<bent(b.groups)))b=s}
   return b;
 }
 // 挑的牌里有更大的一副，却因为犯忌分更低：返回那一副，好让页面说一声；没有就是 null
@@ -514,7 +584,7 @@ const maxPlay=S=>has(S,'belly')?11:MAX_SWAP;
 function play(S,h,idx){
   S.plays--;S.began=true;
   if(h){
-    S.done=(S.done||0)+1;S.said=[...new Set([...(S.said||[]),...h.types])];S.got+=h.total;S.coins+=h.coins;S.found=(S.found||0)+h.coins;S.prev=h.size;
+    S.done=(S.done||0)+1;S.said=[...new Set([...(S.said||[]),...h.types])];S.got+=h.total;S.coins+=h.coins;S.found=(S.found||0)+h.coins;
     for(const e of h.lights)S.lit[e]=true;
     if(h.lights.length&&S.lit.every(Boolean)){if(!has(S,'stay'))S.lit.fill(false);for(const x of S.friends)if(x.id==='bee'||x.id==='phoenix')x.n++}
     S.next={mul:1,fan:0};S.thunder=false;
@@ -624,4 +694,4 @@ function moveSeat(S,a,b){if(!canSeat(S)||a===b)return false;for(const x of S.fri
 function foxTurn(S,i,t){if(!has(S,'fox')||S.foxUsed)return false;S.hand[i]=t;S.foxUsed=S.began=true;return true}
 // 牌堆里每种还剩几张（不含手里的）
 const leftCounts=S=>{const n=Array(34).fill(0);S.wall.forEach(x=>n[plain(x)]++);return n};
-if(typeof module!=='undefined')module.exports={hueOf,noteOf,oddsOf,setSuit,numsOf,typeOn,FU,FU_PRICE,buyFu,activeJi,sellLot,LOT_BACK,guaPrice,canAsk,askGua,takeGua,bagPrice,plain,markAt,marked,migrate,RULES,rollPrice,pickFan,keepGroup,takeBack,runOf,guaOf,typeBase,seatOf,canSeat,moveSeat,tabooSay,SEED_LEN,newSeed,luck,signOff,sit,SEAT,MARKS,openBag,takeBag,openCut,takeCut,BAG_PRICE,CUT_PRICE,bans,jiOf,swapMax,foxTurn,sellPrice,HAND,MAX_FRIENDS,MAX_SIGNS,LOT_PRICE,EDIT_PRICE,usedOf,GUESTS,rule,cutSuit,looseSplits,waysOf,fourPairs,goalsOf,DAYS,yiOf,fineOf,DAY_X,CALM,BUSY,LIGHT,CLASH,BOSS,newCalendar,FINE,tabooed,LOOSE,ONE_SET,maxPlay,ROWS,rowOf,RARE,PRICE,BASE,OPEN,PLAYS,SWAPS,MAX_SWAP,JI,ONLY,isTerm,suitOf,splits,tilesOf,FRIENDS,SIGNS,TYPES,typesOf,YI,TABOO,GOALS,GUANS,newGame,startRound,retry,score,best,swap,canSwap,play,finishRound,nextRound,buyFriend,sellFriend,buyLot,pickGua,pickGift,GUA,opened,stepOf,reroll,editDeck,useSign,leftCounts,nextLamp,goalOf,has,newCalendar};
+if(typeof module!=='undefined')module.exports={bent,EDGE,nearRun,hueOf,noteOf,oddsOf,setSuit,numsOf,typeOn,FU,FU_PRICE,buyFu,activeJi,sellLot,LOT_BACK,guaPrice,canAsk,askGua,takeGua,bagPrice,plain,markAt,marked,migrate,RULES,rollPrice,pickFan,keepGroup,takeBack,runOf,guaOf,typeBase,seatOf,canSeat,moveSeat,tabooSay,SEED_LEN,newSeed,luck,signOff,sit,SEAT,MARKS,openBag,takeBag,openCut,takeCut,BAG_PRICE,CUT_PRICE,bans,jiOf,swapMax,foxTurn,sellPrice,HAND,MAX_FRIENDS,MAX_SIGNS,LOT_PRICE,EDIT_PRICE,usedOf,GUESTS,rule,cutSuit,looseSplits,waysOf,fourPairs,goalsOf,DAYS,yiOf,fineOf,DAY_X,CALM,BUSY,LIGHT,CLASH,BOSS,newCalendar,FINE,tabooed,LOOSE,ONE_SET,maxPlay,ROWS,rowOf,RARE,PRICE,BASE,OPEN,PLAYS,SWAPS,MAX_SWAP,JI,ONLY,isTerm,suitOf,splits,tilesOf,FRIENDS,SIGNS,TYPES,typesOf,YI,TABOO,GOALS,GUANS,newGame,startRound,retry,score,best,swap,canSwap,play,finishRound,nextRound,buyFriend,sellFriend,buyLot,pickGua,pickGift,GUA,opened,stepOf,reroll,editDeck,useSign,leftCounts,nextLamp,goalOf,has,newCalendar};
