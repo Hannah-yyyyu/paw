@@ -52,6 +52,9 @@ const TOKEN={
  donkey:[['e','#b8bcc6',11,14,7,4.4],['r','#b8bcc6',5,16,3,6],['r','#b8bcc6',14,16,3,6],['e','#b8bcc6',19,8,3.4,3.6],['l','#b8bcc6',15,12,18,9],['l','#b8bcc6',16,13,19,9],['r','#b8bcc6',17,1,2,5],['r','#b8bcc6',20,1,2,5],['r','#fff8e8',20,9,3,2],['r','#2b2b33',19,7,1,2],['l','#6d717c',4,12,2,17],['r','#c2301a',7,10,7,3],['r','#f6b52a',7,12,7,1]],
  flute:[['l','#5f8f3a',2,18,21,5],['l','#5f8f3a',2,19,21,6],['l','#a9cf6b',2,17,21,4],['r','#2b2b33',9,13,1,1],['r','#2b2b33',12,11,1,1],['r','#2b2b33',15,9,1,1],['r','#2b2b33',18,7,1,1],['l','#c2301a',4,18,5,23],['r','#f6b52a',4,21,3,2]],
  fan:[['e','#8fbf55',12,10,9,8],['e','#b9db7f',12,8,6.6,5],['l','#5f8f3a',12,3,12,18],['l','#5f8f3a',12,14,5,8],['l','#5f8f3a',12,14,19,8],['r','#8a5521',11,17,2,6],['r','#c2301a',10,20,4,1]]};
+// 当天花色的小牌：万、条、筒各用一个图案，不带数字
+const SUIT_ART=[img('g-wan',20,25,36,34),img('bird',20,25,39,47),img('dot-one',20,25,37,37)];
+const hueTile=(k,c='')=>`<span class="tile suit ${c}" role="img" aria-label="${SUIT[k]}"><svg viewBox="0 0 40 50" aria-hidden="true">${SUIT_ART[k]}</svg></span>`;
 const token=(id,p,c='')=>`<span class="token ${c}" style="--p:${p}px">${px(24,24,TOKEN[id])}</span>`;
 const isWild=t=>rule(S,'wild')&&plain(t)===S.wild,isFan=t=>rule(S,'fan')&&S.fans.includes(plain(t)),gourdOn=t=>isWild(t)||isFan(t)?`<span class="gourd">${px(24,24,TOKEN[S.guest])}</span>`:'';
 // 开光牌的角标：一字一色
@@ -142,14 +145,14 @@ function dayRows(k){
 function calHtml(yi,ji,bad){
   const hurt=r=>r.key&&(TABOO[r.key].bad?bad.some(g=>TABOO[r.key].bad(g,view.h)):false);
   const row=r=>{const now=r.yi?yi&&yi.f&&`+${yi.f} 番`:ji&&`${ji.f} 番`;return `<p class="${r.off?'off':r.yi?yi?'hit':'':ji||hurt(r)?'hurt':''}"><span class="dot ${r.yi?'':'ji'}">${r.yi?'宜':'忌'}</span><span class="what"><b>${r.name}</b>${sayHtml(r)}</span>${sideHtml(r)}${now||r.add?`<em>${now||r.add}</em>`:''}</p>`};
-  return `<h3 class="d${S.round}"><i></i>第 ${S.guan+1} 关 ${DAYS[S.round]}<b class="dayhue">${SUIT[hueOf(S)]}</b></h3>`+dayRows(S.round).map(row).join('');
+  return `<h3 class="d${S.round}"><i></i>第 ${S.guan+1} 关 ${DAYS[S.round]}${hueTile(hueOf(S))}</h3>`+dayRows(S.round).map(row).join('');
 }
 // 桌上的小黄历：只写字，牌图和细节点开看。仙人的规矩也并在这里
 function chipHtml(yi,ji,bad){
   const hurt=r=>r.key&&TABOO[r.key].bad&&bad.some(g=>TABOO[r.key].bad(g,view.h));
   const row=r=>`<p class="${r.off?'off':r.yi?yi?'hit':'':ji||hurt(r)?'hurt':''}"><span class="dot ${r.yi?'':'ji'}">${r.yi?'宜':'忌'}</span>${r.name}<small>${r.tiles.length>6?minis(r.tiles):''}${r.say}</small>${r.add?`<em>${r.add.replace('每组 ','')}</em>`:''}</p>`;
   const g=rule(S,'wild')?`<p>${token('gourd',24)}能当任何牌${tile(S.wild)}</p>`:rule(S,'fan')&&S.fans.length?`<p>${token('fan',24)}<span class="fans">${S.fans.map(t=>tile(t)).join('')}</span>${S.fans.length<5?'花色随便':''}</p>`:S.guest?`<p>${token(S.guest,24)}${GUESTS[S.guest].cut&&S.cut!=null?`斩了${SUIT[S.cut]}`:GUESTS[S.guest].text.replace(/，.*/,'')}</p>`:'';
-  return `<h3 class="d${S.round}">第 ${S.guan+1} 关 ${DAYS[S.round]}${opened(S,'cal')?`<b class="dayhue">${SUIT[hueOf(S)]}</b>`:''}</h3>${(opened(S,'cal')?dayRows(S.round):[]).map(row).join('')}${g}`;
+  return `<h3 class="d${S.round}">第 ${S.guan+1} 关 ${DAYS[S.round]}${opened(S,'cal')?`${hueTile(hueOf(S))}`:''}</h3>${(opened(S,'cal')?dayRows(S.round):[]).map(row).join('')}${g}`;
 }
 function place(gaps){
   const n=S.friends.length,lamp=opened(S,'lamp'),tw=Math.min((iw-gaps*9-4)/Math.max(14,S.hand.length),60),handTop=bot+tw*157/118+10,p=88,bench=handTop+8,ah=92*Math.min(G,1.3);
@@ -171,7 +174,7 @@ function draw(){
   $('tube').innerHTML=`${tubeI}${S.signs.length?`<b class="mark">${S.signs.length}</b>`:''}`;$('tube').disabled=!S.signs.length;
   const nx=nextLamp(S),soon=h?h.lights:[];
   $('lamps').classList.toggle('dark',!!bans(S,'dark'));$('lampset').innerHTML=ROWS.map((r,i)=>`<span class="lamp ${S.lit[i]?'on':soon.includes(i)?'on soon':i===nx&&!bans(S,'dark')?'next':''}">${LANTERN[i]}<b>${r}</b></span>`).join('');
-  const tag=x=>FRIENDS[x.id].today&&x.id!==S.rest&&opened(S,'cal')?`<span class="hue">${SUIT[hueOf(S)]}</span>`:''; // 认当天花色的，身边写今天是哪种
+  const tag=x=>FRIENDS[x.id].today&&x.id!==S.rest&&opened(S,'cal')?hueTile(hueOf(S),'hue'):''; // 认当天花色的，身边写今天是哪种
   $('pals').innerHTML=(p.lamp||S.friends.length?seated():[]).map(x=>x?pal(x.id,88,'button',`<span class="add"></span>${tag(x)}${x.id===S.rest?'<span class="rest">歇</span>':''}`,false):'<span class="pal"></span>').join('');
   drawScore();
   const live=new Set(picked);
@@ -429,17 +432,17 @@ function calPage(start=false){
   const g=Math.min(G,1.3),top=72*Math.min(g,1.1),foot=64*Math.min(g,1.15),ch=Math.min(412,H-top-foot-bot-10),y=top+(H-top-foot-bot-10-ch)/2;
   const row=r=>r.off?`<div class="dl"><span class="dot ji gone">忌</span><div class="dt off"><b>${r.name}</b>${sayHtml(r)}</div><div class="dv by">${S.fu==='zhai'?fuArt(S.fu,17)+FU[S.fu].name:`<img src="${portrait('hedgehog')}" alt="" style="width:26px;height:26px">${FRIENDS.hedgehog.name}`}</div></div>`:`<div class="dl"><span class="dot ${r.yi?'':'ji'}">${r.yi?'宜':'忌'}</span><div class="dt"><b>${r.name}</b>${sayHtml(r)}</div><div class="dv">${sideHtml(r)}${r.add?`<em>${r.add}</em>`:''}</div></div>`;
   // 头两天还没有宜忌，只写目标分
-  const on=r=>S.guan*3+r>=OPEN.cal,page=r=>`<div class="page ${r===S.round?'now':''} ${r<S.round?'past':''}"><h3 class="d${r}"><i></i>${DAYS[r]}${on(r)?`<b class="dayhue">${HUE[hueOf(S,r)]}</b>`:'<i></i>'}</h3>${r===2&&S.guan===GUANS-1?'<div class="worst">诸事不宜</div>':''}${on(r)?dayRows(r).map(row).join(''):''}<div class="goal ${on(r)?'':'only1'}">${goalOf({...S,round:r})} 分<span class="hard">难${[0,1,2].map(k=>`<i class="${k<=r?'on':''}"></i>`).join('')}</span></div>${r<S.round?'<div class="stamp">过</div>':''}</div>`;
+  const on=r=>S.guan*3+r>=OPEN.cal,page=r=>`<div class="page ${r===S.round?'now':''} ${r<S.round?'past':''}"><h3 class="d${r}"><i></i>${DAYS[r]}${on(r)?`${hueTile(hueOf(S,r))}`:'<i></i>'}</h3>${r===2&&S.guan===GUANS-1?'<div class="worst">诸事不宜</div>':''}${on(r)?dayRows(r).map(row).join(''):''}<div class="goal ${on(r)?'':'only1'}">${goalOf({...S,round:r})} 分<span class="hard">难${[0,1,2].map(k=>`<i class="${k<=r?'on':''}"></i>`).join('')}</span></div>${r<S.round?'<div class="stamp">过</div>':''}</div>`;
   const days=[0,1,2];
   pop(`${DECO}<div class="in">${rule(S,'wild')?`<div class="ab flex today" style="left:0;top:9px">葫芦牌 <span class="tile">${face(S.wild)}${gourdOn(S.wild)}</span></div>`:''}<div class="ab mid" style="top:14px">${plaque(`第 ${S.guan+1} 关`)}</div><div class="ab days" style="top:${y}px;height:${ch}px;--g:${g}">${days.map(page).join('')}</div><div class="ab mid" style="bottom:${bot}px">${btn(start?'start':'close',start?'开始':'关上','red go')}</div></div>`,null,true);
   redo=()=>calPage(start);
 }
 // 道友坐着的灯亮时多给什么
-const HUE=['万字','条子','筒子'],seatSay=(id,k)=>{const F=FRIENDS[id],s=seatOf(k);return !F||!F.f?`灯亮时，加 ${s.f} 番`:F.mul?`灯亮时，有乘的那把再多乘 ${s.m} 倍`:`灯亮时，加的分${times(s.n)}`};
+const seatSay=(id,k)=>{const F=FRIENDS[id],s=seatOf(k);return !F||!F.f?`灯亮时，加 ${s.f} 番`:F.mul?`灯亮时，有乘的那把再多乘 ${s.m} 倍`:`灯亮时，加的分${times(s.n)}`};
 function friendPop(id){
   const me=S.friends.find(x=>x.id===id),k=S.friends.indexOf(me),own=!!me,shop=own&&S.mode==='shop',seats=own&&opened(S,'lamp',S.mode==='shop'?1:0);let extra=own&&grown(id)?`<span>${grown(id)}</span>`:'';
   if(own&&id==='myna'&&S.mode==='play')extra=`<span>${S.said&&S.said.length?`今天学了${S.said.map(k=>TYPES[k].name).join('、')}，加 ${S.said.reduce((a,k)=>a+TYPES[k].fan,0)} 番`:'今天还没学到'}</span>`;
-  if(own&&FRIENDS[id].today&&S.mode==='play'&&opened(S,'cal'))extra=`<span>今天是${HUE[hueOf(S)]}</span>`;
+  if(own&&FRIENDS[id].today&&S.mode==='play'&&opened(S,'cal'))extra=`<span class="flex todayhue">今天 ${hueTile(hueOf(S))}</span>`;
   if(own&&id==='fox'&&!shop&&S.rest!=='fox')extra=btn('fox',S.foxUsed?'这把用过了':sel.size===1?'变成…':'先挑 1 张牌','gold',S.foxUsed||sel.size!==1);
   const can=canSeat(S),row=seats?`<div class="seats">${seated().map((x,i)=>`<button class="spot ${i===me.seat?'on':''}" data-act="sit:${id}:${i}" ${can&&i!==me.seat?'':'disabled'} aria-label="坐到${ROWS[i]}灯">${seatTag(i,S.lit[i])}${x?`<img src="${portrait(looks(x.id))}" alt="">`:'<span></span>'}</button>`).join('')}</div><small>${seatSay(id,me.seat)}</small>`:'';
   pop(`<div class="info">${`<div class="flex who">${pal(id,row?72:92)}<div>${rareTag(id)}<span>${FRIENDS[id].text}</span></div></div>`}${extra}${row}<div class="row">${shop?btn('sell:'+k,`下山，退 ${coin(sellPrice(id))}`):''}${btn('close','好')}</div></div>`);
