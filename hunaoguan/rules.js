@@ -48,14 +48,14 @@ const usedOf=g=>g.use||tilesOf(g);
 // skip 是不给这位仙人出的凶日搭配：正好打掉他的本事，比别的搭配难一大截。贪杯（只胡 2 次）哪位仙人都吃不消，一律不出。
 // 仙人来串门：每位一条规矩，整场有效。规矩写成开关，规则代码只看开关，不看是谁；加新仙人就加一条。goals 由 guestbal.js 跑出来
 const GUESTS={
-  gourd:{name:'铁拐李',item:'葫芦',text:'每关有一种牌，能当任何牌',wild:1,goals:[[200,500,700],[1200,2200,3100],[4600,5900,6000],[7900,9400,9500],[10300,14600,18200],[18300,20700,26100]]},
-  sword:{name:'吕洞宾',item:'宝剑',text:'每回合开头，斩掉一种花色',cut:1,goals:[[250,550,800],[1400,2100,3000],[5000,6200,6300],[7200,8600,9100],[9900,12800,15500],[15600,17400,23500]]},
-  board:{name:'曹国舅',item:'玉板',text:'两张能当三张，中发白也更多',more:{31:3,32:3,33:3},skip:c=>c.length>1&&c.includes('same'),two:1,goals:[[450,900,1200],[2000,3000,4600],[7100,7300,7500],[9500,10700,10800],[11700,14200,15900],[16000,18900,21400]]},
-  lotus:{name:'何仙姑',item:'荷花',text:'胡 5 张，也算牌型',small:1,goals:[[450,950,1300],[1800,2700,3800],[6400,6900,7300],[8400,10000,12000],[12100,14200,19800],[19900,20000,30000]]},
-  basket:{name:'蓝采和',item:'花篮',text:'每把捡回一张换掉的，一和九也更多',basket:1,more:{0:1,8:1,9:1,17:1,18:1,26:1},goals:[[400,850,1100],[1700,2600,3600],[6400,7700,7800],[8600,10500,10700],[12100,16000,17300],[18100,21900,26700]]},
-  donkey:{name:'张果老',item:'纸驴',text:'九接着一，缺一张也能成龙',ring:1,gap:1,goals:[[100,300,400],[800,1200,1900],[3500,3700,3900],[5000,5700,6800],[7100,9000,11600],[11700,14300,18900]]},
-  flute:{name:'韩湘子',item:'笛子',text:'每把留一组接着用，东南西北中发白也更多',keep:1,more:{27:1,28:1,29:1,30:1,31:1,32:1,33:1},goals:[[150,300,400],[750,1600,2200],[3500,4300,4400],[6300,6800,8400],[8500,10500,15800],[15900,17000,24600]]},
-  fan:{name:'汉钟离',item:'芭蕉扇',text:'每关扇一种牌，花色随便当',fan:1,goals:[[150,300,400],[1000,1600,2200],[5000,5300,5400],[7500,8300,9300],[10700,14400,16900],[17000,19900,28700]]}};
+  gourd:{name:'铁拐李',item:'葫芦',text:'每关指定一种牌，可当作任意一张',wild:1,goals:[[200,500,700],[1200,2200,3100],[4600,5900,6000],[7900,9400,9500],[10300,14600,18200],[18300,20700,26100]]},
+  sword:{name:'吕洞宾',item:'宝剑',text:'每天开始时，选择一种花色移除',cut:1,goals:[[250,550,800],[1400,2100,3000],[5000,6200,6300],[7200,8600,9100],[9900,12800,15500],[15600,17400,23500]]},
+  board:{name:'曹国舅',item:'玉板',text:'两张相同的牌可作刻子，中发白各多 3 张',more:{31:3,32:3,33:3},skip:c=>c.length>1&&c.includes('same'),two:1,goals:[[450,900,1200],[2000,3000,4600],[7100,7300,7500],[9500,10700,10800],[11700,14200,15900],[16000,18900,21400]]},
+  lotus:{name:'何仙姑',item:'荷花',text:'胡 5 张也可组成牌型',small:1,goals:[[450,950,1300],[1800,2700,3800],[6400,6900,7300],[8400,10000,12000],[12100,14200,19800],[19900,20000,30000]]},
+  basket:{name:'蓝采和',item:'花篮',text:'可取回一张换掉的牌，每次胡牌前限一次，一、九各多 1 张',basket:1,more:{0:1,8:1,9:1,17:1,18:1,26:1},goals:[[400,850,1100],[1700,2600,3600],[6400,7700,7800],[8600,10500,10700],[12100,16000,17300],[18100,21900,26700]]},
+  donkey:{name:'张果老',item:'纸驴',text:'九与一相连，一至九缺一张可组成小龙',ring:1,gap:1,goals:[[100,300,400],[800,1200,1900],[3500,3700,3900],[5000,5700,6800],[7100,9000,11600],[11700,14300,18900]]},
+  flute:{name:'韩湘子',item:'笛子',text:'胡牌后可保留一组，用于下一次胡牌，字牌各多 1 张',keep:1,more:{27:1,28:1,29:1,30:1,31:1,32:1,33:1},goals:[[150,300,400],[750,1600,2200],[3500,4300,4400],[6300,6800,8400],[8500,10500,15800],[15900,17000,24600]]},
+  fan:{name:'汉钟离',item:'芭蕉扇',text:'每关选择一种牌，花色任意',fan:1,goals:[[150,300,400],[1000,1600,2200],[5000,5300,5400],[7500,8300,9300],[10700,14400,16900],[17000,19900,28700]]}};
 const rule=(S,k)=>!!(S.guest&&GUESTS[S.guest][k]);
 // 有葫芦、玉板或芭蕉扇时列出所有成组办法：先列每一组差几张真牌，再看差的能不能用万能牌顶上。同一种牌最多当四张用
 // 万能牌分成几堆：葫芦牌只有一堆，什么都能顶；扇过的牌按数字分九堆，只顶同一个数字。第十堆是东南西北中发白，永远是空的
@@ -84,13 +84,13 @@ function looseSplits(S,hand){
 }
 // 开光牌：福袋里挑到就往牌堆里新增一张，只有这一张有加成。f(整把, 它在哪一组) 返回 [加底分, 加番, 番翻几倍]
 const MARKS={
-  gold:{name:'金',text:'加 80 底分',w:20,f:()=>[80]},
-  fu:{name:'福',text:'加 12 番',w:20,f:()=>[0,12]},
-  coin:{name:'财',text:'多给 3 个铜钱',w:16,coins:3},
+  gold:{name:'金',text:'[+80 底分]',w:20,f:()=>[80]},
+  fu:{name:'福',text:'[+12 番]',w:20,f:()=>[0,12]},
+  coin:{name:'财',text:'[+3 铜钱]',w:16,coins:3},
   lamp:{name:'灯',text:'点亮下一盏灯',w:16,lamp:1},
-  cai:{name:'彩',text:'万、筒、条都能当，加 40 底分',w:8,suit:1,f:()=>[40]},
-  xi:{name:'喜',text:'拿它做对子，番数再 ×3',w:12,f:(c,g)=>[0,0,g.k==='pair'?3:1]},
-  yuan:{name:'缘',text:'番数再 ×1.5',w:12,f:()=>[0,0,1.5]}};
+  cai:{name:'彩',text:'万、条、筒通用 [+40 底分]',w:8,suit:1,f:()=>[40]},
+  xi:{name:'喜',text:'作为对子 [×3]',w:12,f:(c,g)=>[0,0,g.k==='pair'?3:1]},
+  yuan:{name:'缘',text:'[×1.5]',w:12,f:()=>[0,0,1.5]}};
 const MARK_KEYS=['gold','fu','coin','lamp','cai','xi','yuan'],marked=(t,m)=>34*(MARK_KEYS.indexOf(m)+1)+t,markAt=x=>x<34?null:MARK_KEYS[Math.floor(x/34)-1];
 // “彩”那张换成三种花色各试一遍；葫芦牌本来就什么都能当，不用再换。一次最多换四张，多出来的当原来的花色
 function suitless(S,hand){
@@ -227,132 +227,136 @@ const isTerm=t=>t<27&&(t%9===0||t%9===8);
 
 // 道友。f(c) 返回 [加底分, 加番, 番翻几倍]；其余字段是改规则的开关
 const suitSets=(c,s)=>c.sets.filter(g=>setSuit(g)===s).length;
+// live：加多少只看牌局现状，不看胡哪副牌，b 底分、f 番、m 倍。看牌的写 eg：正好做到时整把牌里有什么，per 是按组数算的；nowOf 拿它去算“现在做到了加多少”
+const sameSets=(n,t)=>Array(n).fill({k:'same',t});
+// 说明里的记号：{} 是哪一类牌或牌型，页面标蓝；[] 是加成，页面加框，单位决定颜色。用在只能放纯字的地方时去掉
+const bare=t=>t.replace(/[{}[\]]/g,'');
 const FRIENDS={
-  bear:{name:'竹熊',rare:0,text:'每组条子，加 2 番',f:c=>[0,2*suitSets(c,1)]},
-  mouse:{name:'算盘鼠',rare:1,text:'每组当天花色，多给 1 铜钱',today:1,coins:c=>suitSets(c,c.hue)},
-  parrot:{name:'抄书鹦',rare:0,text:'每组当天花色，加 3 番',today:1,f:c=>[0,3*suitSets(c,c.hue)]},
-  crane:{name:'醉鹤',rare:0,text:'胡的牌里有中发白，加 6 番',f:c=>[0,c.groups.some(g=>g.t>30)?6:0]},
-  horse:{name:'追风驹',mul:1,rare:1,text:'胡的牌里有东南西北，番数再 ×2',f:c=>[0,0,c.groups.some(g=>g.t>26&&g.t<31)?2:1]},
-  calico:{name:'三花猫',rare:0,text:'万、筒、条都有，加 4 番',f:c=>[0,[0,1,2].every(s=>c.tiles.some(t=>suitOf(t)===s))?4:0]},
-  rabbits:{name:'三胞胎兔',mul:1,rare:1,text:'胡到两组刻子，番数再 ×2',f:c=>[0,0,c.sets.filter(g=>g.k==='same').length>1?2:1]},
-  worm:{name:'蜈蚣',rare:0,text:'每组顺子，加 15 底分',f:c=>[15*c.sets.filter(g=>g.k==='run').length]},
-  ducks:{name:'鸳鸯',rare:2,text:'四对里有一对，可以是挨着的两张',near:1},
-  crab:{name:'横行蟹',rare:2,text:'每把有一张，一二、八九能互相当',edge:1},
-  frog:{name:'大肚蛙',rare:2,text:'最多能胡 11 张，还能凑一条龙',belly:1},
-  firefly:{name:'萤火虫',rare:1,text:'每回合开始，先点亮一盏灯',start:1},
-  moth:{name:'守灯蛾',rare:0,text:'每亮着一盏灯，加 5 底分',f:c=>[5*c.lit]},
-  angler:{name:'灯笼鱼',mul:1,rare:2,text:'五盏全亮的那把，番数再 ×2',f:c=>[0,0,c.lit===5?2:1]},
-  toad:{name:'招财蟾',rare:0,text:'每胡一组刻子，多给 1 铜钱',coins:c=>c.sets.filter(g=>g.k==='same').length},
-  pixiu:{name:'貔貅',rare:1,text:'每胡一把给 1 铜钱，犯忌的那把不给',coins:c=>+(c.size>0&&!c.faults)},
-  koi:{name:'小锦鲤',rare:2,text:'每过一回合，永久加 1 番，到 8 番变成龙',grow:1,f:(c,me)=>[0,Math.min(8,me.n)]},
-  bee:{name:'采药蜂',rare:1,text:'每点满一圈灯，永久加 12 底分，最多 60',grow:1,f:(c,me)=>[Math.min(60,12*me.n)]},
-  sloth:{name:'树懒',rare:0,text:'这一把没换过牌，加 30 底分',f:c=>[c.used?0:30]},
-  turtle:{name:'懒龟',rare:0,text:'每有一盏灯还没亮，加 5 底分',f:c=>[5*(5-c.lit)]},
-  elephant:{name:'念旧象',rare:2,text:'凑一般高时，第二组顺子只要两张',twin:1},
-  tanuki:{name:'拾荒狸',rare:0,text:'这回合每换掉一张东南西北中发白，加 3 底分',f:c=>[3*c.toss]},
-  owl:{name:'守夜枭',rare:1,text:'每回合多胡 1 次',play:1},
-  myna:{name:'学舌八哥',rare:1,text:'今天胡过的牌型，后面每把都再加一遍它的番',f:c=>[0,c.said]},
-  sheep:{name:'串门羊',rare:1,text:'隔壁道友头上的灯亮着，每位加 3 番',f:(c,me)=>[0,3*c.near(me)]},
-  shiba:{name:'翻历犬',mul:1,rare:2,text:'做到黄历的“宜”，番数再 ×1.5',f:c=>[0,0,c.yi?1.5:1]},
-  monkey:{name:'摇签猴',rare:1,text:'每过一关，送一支签',lot:1},
-  cat:{name:'豆包',rare:2,text:'每把第一次换牌，不算次数',free:1},
-  fox:{name:'九尾狐',rare:3,text:'每把能把一张手牌变成任何一张',fox:1},
-  qilin:{name:'麒麟',rare:3,text:'点灯不按顺序，能一次点好几盏，每盏再加 1 番',any:1,f:c=>[0,c.lit]},
+  bear:{name:'竹熊',rare:0,text:'每组{条子} [+2 番]',per:1,eg:n=>({sets:sameSets(n,9)}),f:c=>[0,2*suitSets(c,1)]},
+  mouse:{name:'算盘鼠',rare:1,text:'每组{当日花色} [+1 铜钱]',today:1,coins:c=>suitSets(c,c.hue)},
+  parrot:{name:'抄书鹦',rare:0,text:'每组{当日花色} [+3 番]',today:1,per:1,eg:(n,c)=>({sets:sameSets(n,9*c.hue)}),f:c=>[0,3*suitSets(c,c.hue)]},
+  crane:{name:'醉鹤',rare:0,text:'胡牌含{中发白} [+6 番]',eg:()=>({groups:[{t:31}]}),f:c=>[0,c.groups.some(g=>g.t>30)?6:0]},
+  horse:{name:'追风驹',mul:1,rare:1,text:'胡牌含{东南西北} [×2]',eg:()=>({groups:[{t:27}]}),f:c=>[0,0,c.groups.some(g=>g.t>26&&g.t<31)?2:1]},
+  calico:{name:'三花猫',rare:0,text:'胡牌含{万、条、筒}三种花色 [+4 番]',eg:()=>({tiles:[0,9,18]}),f:c=>[0,[0,1,2].every(s=>c.tiles.some(t=>suitOf(t)===s))?4:0]},
+  rabbits:{name:'三胞胎兔',mul:1,rare:1,text:'胡牌含两组{刻子} [×2]',eg:()=>({sets:sameSets(2,0)}),f:c=>[0,0,c.sets.filter(g=>g.k==='same').length>1?2:1]},
+  worm:{name:'蜈蚣',rare:0,text:'每组{顺子} [+15 底分]',per:1,eg:n=>({sets:Array(n).fill({k:'run',t:0})}),f:c=>[15*c.sets.filter(g=>g.k==='run').length]},
+  ducks:{name:'鸳鸯',rare:2,text:'{四对}中的一对，可为相邻两张',near:1},
+  crab:{name:'横行蟹',rare:2,text:'{一与二}、{八与九}可以互换，每次胡牌限一张',edge:1},
+  frog:{name:'大肚蛙',rare:2,text:'一次最多可胡{11 张}，并可组成{一条龙}',belly:1},
+  firefly:{name:'萤火虫',rare:1,text:'每天开始时，点亮一盏灯，最后一盏除外',start:1},
+  moth:{name:'守灯蛾',rare:0,text:'每盏亮灯 [+5 底分]',live:'b',f:c=>[5*c.lit]},
+  angler:{name:'灯笼鱼',mul:1,rare:2,text:'五盏灯全亮的胡牌 [×2]',eg:()=>({lit:5}),f:c=>[0,0,c.lit===5?2:1]},
+  toad:{name:'招财蟾',rare:0,text:'每组{刻子} [+1 铜钱]',coins:c=>c.sets.filter(g=>g.k==='same').length},
+  pixiu:{name:'貔貅',rare:1,text:'每次胡牌 [+1 铜钱] 犯忌时不计',coins:c=>+(c.size>0&&!c.faults)},
+  koi:{name:'小锦鲤',rare:2,text:'每天永久 [+1 番] 满 8 番化为龙',grow:1,live:'f',f:(c,me)=>[0,Math.min(8,me.n)]},
+  bee:{name:'采药蜂',rare:1,text:'每点满五盏灯，永久 [+12 底分] 最高 60',grow:1,live:'b',f:(c,me)=>[Math.min(60,12*me.n)]},
+  sloth:{name:'树懒',rare:0,text:'此次胡牌前未换牌 [+30 底分]',live:'b',f:c=>[c.used?0:30]},
+  turtle:{name:'懒龟',rare:0,text:'每盏未亮的灯 [+5 底分]',live:'b',f:c=>[5*(5-c.lit)]},
+  elephant:{name:'念旧象',rare:2,text:'组成{一般高}时，第二组顺子只需两张',twin:1},
+  tanuki:{name:'拾荒狸',rare:0,text:'当天每换掉一张{字牌} [+3 底分]',live:'b',f:c=>[3*c.toss]},
+  owl:{name:'守夜枭',rare:1,text:'每天胡牌次数 +1',play:1},
+  myna:{name:'学舌八哥',rare:1,text:'当天胡过的{牌型}，其番数计入之后每次胡牌',live:'f',f:c=>[0,c.said]},
+  sheep:{name:'串门羊',rare:1,text:'相邻道友的座位灯亮起，每位 [+3 番]',live:'f',f:(c,me)=>[0,3*c.near(me)]},
+  shiba:{name:'翻历犬',mul:1,rare:2,text:'胡牌符合黄历的{宜} [×1.5]',eg:()=>({yi:1}),f:c=>[0,0,c.yi?1.5:1]},
+  monkey:{name:'摇签猴',rare:1,text:'每过一关，获得一支签',lot:1},
+  cat:{name:'豆包',rare:2,text:'每次胡牌前，首次换牌不计次数',free:1},
+  fox:{name:'九尾狐',rare:3,text:'每次胡牌前，可将一张手牌变为任意一张',fox:1},
+  qilin:{name:'麒麟',rare:3,text:'点灯不限次序与盏数，每盏亮灯 [+1 番]',any:1,live:'f',f:c=>[0,c.lit]},
   // 化解：挡住黄历的忌
-  lion:{name:'石狮子',rare:0,text:'每把犯忌的第一组，不算犯',guard:1},
-  hedgehog:{name:'刺猬',rare:0,text:'少换、少胡这类忌，对你没用',iron:1},
-  tapir:{name:'食梦貘',rare:1,text:'每犯一组忌，加 5 番',f:c=>[0,5*c.faults]},
-  gecko:{name:'壁虎',rare:1,text:'没过的那天，再给 1 次胡，每关一次',tail:1},
+  lion:{name:'石狮子',rare:0,text:'每次胡牌，免除一组犯忌',guard:1},
+  hedgehog:{name:'刺猬',rare:0,text:'免除限制换牌、胡牌、道友和点灯的{忌}',iron:1},
+  tapir:{name:'食梦貘',rare:1,text:'每组犯忌 [+5 番]',per:1,eg:n=>({faults:n}),f:c=>[0,5*c.faults]},
+  gecko:{name:'壁虎',rare:1,text:'未达到目标分时，增加一次胡牌，每关一次',tail:1},
   // 修炼：越养越强
-  snake:{name:'白蛇',rare:1,text:'每拆一个福袋，永久加 5 底分，最多 50',grow:1,f:(c,me)=>[Math.min(50,5*me.n)]},
-  taotie:{name:'饕餮',mul:1,rare:2,text:'每花 15 个铜钱，永久多乘 0.1，最多 ×1.6',grow:1,f:(c,me)=>[0,0,Math.min(16,10+Math.floor(me.n/15))/10]},
-  phoenix:{name:'凤凰',mul:1,rare:3,text:'每点满一圈灯，永久多乘 0.3，最多 ×3',grow:1,f:(c,me)=>[0,0,Math.min(30,10+3*me.n)/10]},
+  snake:{name:'白蛇',rare:1,text:'每开一个福袋，永久 [+5 底分] 最高 50',grow:1,live:'b',f:(c,me)=>[Math.min(50,5*me.n)]},
+  taotie:{name:'饕餮',mul:1,rare:2,text:'每花费 15 铜钱，永久 [+0.1 倍] 最高 [×1.6]',grow:1,live:'m',f:(c,me)=>[0,0,Math.min(16,10+Math.floor(me.n/15))/10]},
+  phoenix:{name:'凤凰',mul:1,rare:3,text:'每点满五盏灯，永久 [+0.3 倍] 最高 [×3]',grow:1,live:'m',f:(c,me)=>[0,0,Math.min(30,10+3*me.n)/10]},
   // 变通：改凑牌的规矩。odd(S,t,c) 列出以 t 这张为最小编号的怪顺子，每把只能用一组
-  hopper:{name:'蚱蜢',rare:1,text:'亮着灯的花色，能跳一格凑顺子，每把一次',odd:(S,t,c)=>S.lit[rowOf(t)]?[[1,3],[2,3]].filter(d=>t%9<6&&c[t+d[0]]&&c[t+d[1]]).map(d=>[t,t+d[0],t+d[1]]):[]},
-  chameleon:{name:'变色龙',rare:3,text:'当天花色的牌，能当另外两种花色，点灯还算原来的',hue:1,today:1},
-  butterfly:{name:'花蝴蝶',rare:2,text:'每把有一组顺子，可以不看花色',odd:(S,t,c)=>mixedRuns(t,c)},
-  sparrow:{name:'错步雀',rare:1,text:'两种花色的顺子只差一格，也算喜相逢',step:1},
-  roo:{name:'布袋鼠',rare:1,text:'东南西北中发白，两张就能当刻子',pouch:1},
-  egret:{name:'白鹭',rare:1,text:'白板能当东南西北中发任何一张',blank:1},
+  hopper:{name:'蚱蜢',rare:1,text:'{亮灯花色}的一组顺子，可跳过一个数字',odd:(S,t,c)=>S.lit[rowOf(t)]?[[1,3],[2,3]].filter(d=>t%9<6&&c[t+d[0]]&&c[t+d[1]]).map(d=>[t,t+d[0],t+d[1]]):[]},
+  chameleon:{name:'变色龙',rare:3,text:'{当日花色}可当作其他花色，点灯仍按原花色',hue:1,today:1},
+  butterfly:{name:'花蝴蝶',rare:2,text:'{一组}顺子可混合花色',odd:(S,t,c)=>mixedRuns(t,c)},
+  sparrow:{name:'错步雀',rare:1,text:'两种花色的顺子相差一格，也可组成{喜相逢}',step:1},
+  roo:{name:'布袋鼠',rare:1,text:'两张相同的{字牌}，可作一组刻子',pouch:1},
+  egret:{name:'白鹭',rare:1,text:'{白板}可当作其他任意字牌',blank:1},
   // 招财
-  hamster:{name:'仓鼠',rare:1,text:'每点亮一盏新灯，多给 1 铜钱',lampCoin:1},
-  squirrel:{name:'松鼠',rare:1,text:'过关那把打完，手里每剩一对，多给 1 铜钱，最多 3',saver:1},
+  hamster:{name:'仓鼠',rare:1,text:'每点亮一盏灯 [+1 铜钱]',lampCoin:1},
+  squirrel:{name:'松鼠',rare:1,text:'过关时，手牌每剩一对 [+1 铜钱] 最多 3',saver:1},
   // 神通
-  candle:{name:'烛龙',rare:2,text:'五盏灯点满后，本关不灭；五灯全亮的 ×2，每关算一把',stay:1},
-  spider:{name:'蜘蛛',rare:3,text:'连着的八张，最多两种花色，也算小龙',web:1},
+  candle:{name:'烛龙',rare:2,text:'五灯点满，本关不熄灭，全亮 [×2] 每关一次',stay:1},
+  spider:{name:'蜘蛛',rare:3,text:'数字相连的八张，最多两种花色，可组成{小龙}',web:1},
   // 增益
-  mayfly:{name:'蜉蝣',rare:0,text:'每天胡的第一把，加 6 番',f:c=>[0,c.done?0:6]},
-  pangolin:{name:'穿山甲',rare:0,text:'今天每胡过一把，加 10 底分',f:c=>[10*c.done]},
-  rooster:{name:'打更鸡',rare:1,text:'点亮新灯的那把，加 6 番',f:c=>[0,c.fresh?6:0]},
-  deer:{name:'白鹿',rare:1,text:'两组当天花色的顺子，番数再 ×2',today:1,mul:1,f:c=>[0,0,c.sets.filter(g=>isRun(g)&&setSuit(g)===c.hue).length>1?2:1]}};
+  mayfly:{name:'蜉蝣',rare:0,text:'每天首次胡牌 [+6 番]',live:'f',f:c=>[0,c.done?0:6]},
+  pangolin:{name:'穿山甲',rare:0,text:'当天每胡过一次牌 [+10 底分]',live:'b',f:c=>[10*c.done]},
+  rooster:{name:'打更鸡',rare:1,text:'胡牌点亮新灯 [+6 番]',eg:()=>({fresh:1}),f:c=>[0,c.fresh?6:0]},
+  deer:{name:'白鹿',rare:1,text:'胡牌含两组{当日花色}顺子 [×2]',today:1,mul:1,eg:(n,c)=>({sets:Array(2).fill({k:'run',t:9*c.hue})}),f:c=>[0,0,c.sets.filter(g=>isRun(g)&&setSuit(g)===c.hue).length>1?2:1]}};
 const RARE=['黄阶','玄阶','地阶','天阶'],PRICE=[4,6,8,10],ODDS=[60,28,10,2];
 
 // 签。pick 是要先挑几张手牌
 const SIGNS={
-  wish:{grade:'上上签',name:'心想事成',text:'挑 1 张，变成任何一张',pick:1,any:1},
-  triple:{grade:'上上签',name:'好事成双',text:'下一把，番数再 ×2'},
-  lamp:{grade:'上上签',name:'一路亮堂',text:'点亮接下来两盏灯'},
-  twin:{grade:'上签',name:'有样学样',text:'先后挑 2 张，后一张变成前一张',pick:2},
-  dye:{grade:'上签',name:'改头换面',text:'挑 3 张万、筒、条，变成手里最多的花色',pick:3},
-  tea:{grade:'上签',name:'多喝热水',text:'多换 2 次牌'},
-  redo:{grade:'中签',name:'推倒重来',text:'手牌全换，还多给 1 次换牌'},
-  wind:{grade:'中签',name:'借东风',text:'挑 2 张，变成一对东风',pick:2},
-  fire:{grade:'中签',name:'借个火',text:'挑 2 张，变成一对红中',pick:2},
-  lose:{grade:'下签',name:'破财消灾',text:'少换 2 次牌，下一把加 20 番'},
-  worst:{grade:'下下签',name:'否极泰来',text:'随机丢 3 张补 3 张，下一把番数再 ×2'}};
+  wish:{grade:'上上签',name:'心想事成',text:'选择 1 张手牌，变为任意一张',pick:1,any:1},
+  triple:{grade:'上上签',name:'好事成双',text:'下一次胡牌 [×2]'},
+  lamp:{grade:'上上签',name:'一路亮堂',text:'依次点亮两盏灯，最后一盏除外'},
+  twin:{grade:'上签',name:'有样学样',text:'依次选择 2 张手牌，后一张变为前一张',pick:2},
+  dye:{grade:'上签',name:'改头换面',text:'选择 3 张万、条、筒，变为手牌中最多的花色',pick:3},
+  tea:{grade:'上签',name:'多喝热水',text:'当天换牌次数 +2'},
+  redo:{grade:'中签',name:'推倒重来',text:'更换全部手牌，换牌次数 +1'},
+  wind:{grade:'中签',name:'借东风',text:'选择 2 张手牌，变为一对{东风}',pick:2},
+  fire:{grade:'中签',name:'借个火',text:'选择 2 张手牌，变为一对{红中}',pick:2},
+  lose:{grade:'下签',name:'破财消灾',text:'换牌次数 -2，下一次胡牌 [+20 番]'},
+  worst:{grade:'下下签',name:'否极泰来',text:'随机更换 3 张手牌，下一次胡牌 [×2]'}};
 
 // 符。过完凶日的小卖部偶尔摆出一张，买了就贴上，管下一关三天，没过重来也还在。S.fu 是贴着的那张
 const FU={
-  zhai:{name:'镇宅符',text:'这一关的忌，全部挡掉'},
-  lei:{name:'五雷符',text:'每天第一把，番数再 ×3'},
-  xing:{name:'神行符',text:'每天多换 4 次牌'},
-  cai:{name:'招财符',text:'每剩 1 次胡，多给 2 铜钱'}};
+  zhai:{name:'镇宅符',text:'黄历的{忌}全部无效'},
+  lei:{name:'五雷符',text:'每天首次胡牌 [×3]'},
+  xing:{name:'神行符',text:'每天换牌次数 +4'},
+  cai:{name:'招财符',text:'过关时，每剩 1 次胡牌 [+2 铜钱]'}};
 const FU_PRICE=8,FU_ODDS=1/3,FU_FROM=2; // FU_FROM：过完第几关（0 起）的凶日开始有
 
 // 黄历。tiles 是画在黄历上的牌
 const YI={
-  wan:{name:'交易',text:'每组万字',n:2,tiles:[0],f:c=>suitSets(c,0)},
-  tiao:{name:'栽种',text:'每组条子',n:2,tiles:[10],f:c=>suitSets(c,1)},
-  tong:{name:'纳财',text:'每组筒子',n:2,tiles:[18],f:c=>suitSets(c,2)},
-  zi:{name:'祈福',text:'',n:3,tiles:[27,28,29,30,31,32,33],f:c=>+c.groups.some(g=>g.t>26)},
-  same:{name:'竖柱',text:'每组刻子',n:3,tiles:[19,19,19],f:c=>c.sets.filter(g=>g.k==='same').length},
-  edge:{name:'安门',text:'每张一或九',n:1,tiles:[0,8],f:c=>c.tiles.filter(isTerm).length},
-  run:{name:'造桥',text:'平胡',n:3,tiles:[2,3,4],f:c=>+c.types.includes('ping')},
-  mid:{name:'裁衣',text:'断幺九',n:3,tiles:[21,22,23],f:c=>+c.types.includes('duan')},
-  mix:{name:'合帐',text:'混一色',n:6,tiles:[1,2,3,27],f:c=>+c.types.includes('hun')},
-  pure:{name:'斋醮',text:'清一色',n:8,tiles:[1,2,3],f:c=>+c.types.includes('qing')},
-  sidui:{name:'嫁娶',text:'四对',n:3,tiles:[2,2,13,13],f:c=>+c.types.includes('sidui')},
-  xi:{name:'订盟',text:'喜相逢',n:4,tiles:[3,4,5,21,22,23],f:c=>+c.types.includes('xi')},
-  yao:{name:'入宅',text:'全带幺',n:7,tiles:[0,1,2],f:c=>+c.types.includes('yao')},
-  peng:{name:'上梁',text:'碰碰胡',n:8,tiles:[6,6,6],f:c=>+c.types.includes('peng')},
-  bath:{name:'沐浴',text:'多换 2 次',tiles:[],swaps:2,f:()=>0},
-  market:{name:'开市',text:'过了多给 4 个铜钱',tiles:[],coins:4,f:()=>0},
+  wan:{name:'交易',text:'每组{万字}',n:2,tiles:[0],f:c=>suitSets(c,0)},
+  tiao:{name:'栽种',text:'每组{条子}',n:2,tiles:[10],f:c=>suitSets(c,1)},
+  tong:{name:'纳财',text:'每组{筒子}',n:2,tiles:[18],f:c=>suitSets(c,2)},
+  zi:{name:'祈福',text:'含{字牌}',n:3,tiles:[27,28,29,30,31,32,33],f:c=>+c.groups.some(g=>g.t>26)},
+  same:{name:'竖柱',text:'每组{刻子}',n:3,tiles:[19,19,19],f:c=>c.sets.filter(g=>g.k==='same').length},
+  edge:{name:'安门',text:'每张{一、九}',n:1,tiles:[0,8],f:c=>c.tiles.filter(isTerm).length},
+  run:{name:'造桥',text:'{平胡}',n:3,tiles:[2,3,4],f:c=>+c.types.includes('ping')},
+  mid:{name:'裁衣',text:'{断幺九}',n:3,tiles:[21,22,23],f:c=>+c.types.includes('duan')},
+  mix:{name:'合帐',text:'{混一色}',n:6,tiles:[1,2,3,27],f:c=>+c.types.includes('hun')},
+  pure:{name:'斋醮',text:'{清一色}',n:8,tiles:[1,2,3],f:c=>+c.types.includes('qing')},
+  sidui:{name:'嫁娶',text:'{四对}',n:3,tiles:[2,2,13,13],f:c=>+c.types.includes('sidui')},
+  xi:{name:'订盟',text:'{喜相逢}',n:4,tiles:[3,4,5,21,22,23],f:c=>+c.types.includes('xi')},
+  yao:{name:'入宅',text:'{全带幺}',n:7,tiles:[0,1,2],f:c=>+c.types.includes('yao')},
+  peng:{name:'上梁',text:'{碰碰胡}',n:8,tiles:[6,6,6],f:c=>+c.types.includes('peng')},
+  bath:{name:'沐浴',text:'换牌次数 +2',tiles:[],swaps:2,f:()=>0},
+  market:{name:'开市',text:'过关时 +4 铜钱',tiles:[],coins:4,f:()=>0},
   kin:{name:'会亲友',text:'每位道友',n:1,flat:1,tiles:[],f:c=>c.friends}};
 // 忌。bad(组, 整把) 为真就是犯忌；没有 bad、有 say 的是改打法的，只在凶日出现：swaps、plays 是多给或少给几次，cap 是一次最多换几张，rest 是歇一位道友，dark 是点不亮新的灯
 const JI={
-  wan:{name:'交易',text:'万字',tiles:[0],bad:g=>setSuit(g)===0},
-  tiao:{name:'伐木',text:'条子',tiles:[10],bad:g=>setSuit(g)===1},
-  tong:{name:'纳财',text:'筒子',tiles:[18],bad:g=>setSuit(g)===2},
-  same:{name:'竖柱',text:'刻子',tiles:[19,19,19],bad:g=>g.k==='same'},
-  small:{name:'开仓',text:'不满 8 张',tiles:[],bad:(g,c)=>c.size<8},
-  run:{name:'造桥',text:'顺子',tiles:[2,3,4],bad:g=>g.k==='run'},
-  zi:{name:'祈福',text:'',tiles:[27,28,29,30,31,32,33],bad:g=>g.t>26},
-  edge:{name:'安门',text:'带一、九的',tiles:[0,8],bad:g=>tilesOf(g).some(isTerm)},
-  move:{name:'搬家',text:'',tiles:[],swaps:-3,say:'只换 3 次'},
-  trip:{name:'出行',text:'',tiles:[],cap:3,say:'每次换 3 张'},
-  drink:{name:'贪杯',text:'',tiles:[],plays:-2,swaps:2,say:'胡 2 次 换 8 次'},
-  visit:{name:'会友',text:'',tiles:[],rest:1,say:'歇一位道友'},
-  lamp:{name:'点灯',text:'',tiles:[],dark:1,say:'点不亮新灯'}};
+  wan:{name:'交易',text:'{万字}',tiles:[0],bad:g=>setSuit(g)===0},
+  tiao:{name:'伐木',text:'{条子}',tiles:[10],bad:g=>setSuit(g)===1},
+  tong:{name:'纳财',text:'{筒子}',tiles:[18],bad:g=>setSuit(g)===2},
+  same:{name:'竖柱',text:'{刻子}',tiles:[19,19,19],bad:g=>g.k==='same'},
+  small:{name:'开仓',text:'不足 8 张',tiles:[],bad:(g,c)=>c.size<8},
+  run:{name:'造桥',text:'{顺子}',tiles:[2,3,4],bad:g=>g.k==='run'},
+  zi:{name:'祈福',text:'{字牌}',tiles:[27,28,29,30,31,32,33],bad:g=>g.t>26},
+  edge:{name:'安门',text:'含{一、九}',tiles:[0,8],bad:g=>tilesOf(g).some(isTerm)},
+  move:{name:'搬家',text:'',tiles:[],swaps:-3,say:'换牌次数 -3'},
+  trip:{name:'出行',text:'',tiles:[],cap:3,say:'每次最多换 3 张'},
+  drink:{name:'贪杯',text:'',tiles:[],plays:-2,swaps:2,say:'胡牌 -2，换牌 +2'},
+  visit:{name:'会友',text:'',tiles:[],rest:1,say:'一位道友当天无效'},
+  lamp:{name:'点灯',text:'',tiles:[],dark:1,say:'不能点亮新灯'}};
 const ONLY={
-  onlyWan:{name:'余事勿取',text:'只认万字',tiles:[0],bad:g=>setSuit(g)!==0},
-  onlyTiao:{name:'余事勿取',text:'只认条子',tiles:[10],bad:g=>setSuit(g)!==1},
-  onlyTong:{name:'余事勿取',text:'只认筒子',tiles:[18],bad:g=>setSuit(g)!==2},
-  onlyPing:{name:'余事勿取',text:'只认平胡',tiles:[2,3,4],type:1,bad:(g,c)=>!c.types.includes('ping')},
-  onlyDuan:{name:'余事勿取',text:'只认断幺九',tiles:[21,22,23],type:1,bad:(g,c)=>!c.types.includes('duan')},
-  onlySidui:{name:'余事勿取',text:'只认四对',tiles:[2,2,13,13],type:1,bad:(g,c)=>!c.types.includes('sidui')}};
+  onlyWan:{name:'余事勿取',text:'非{万字}',tiles:[0],bad:g=>setSuit(g)!==0},
+  onlyTiao:{name:'余事勿取',text:'非{条子}',tiles:[10],bad:g=>setSuit(g)!==1},
+  onlyTong:{name:'余事勿取',text:'非{筒子}',tiles:[18],bad:g=>setSuit(g)!==2},
+  onlyPing:{name:'余事勿取',text:'非{平胡}',tiles:[2,3,4],type:1,bad:(g,c)=>!c.types.includes('ping')},
+  onlyDuan:{name:'余事勿取',text:'非{断幺九}',tiles:[21,22,23],type:1,bad:(g,c)=>!c.types.includes('duan')},
+  onlySidui:{name:'余事勿取',text:'非{四对}',tiles:[2,2,13,13],type:1,bad:(g,c)=>!c.types.includes('sidui')}};
 const TABOO={...JI,...ONLY};
-// 忌的那句大白话。忙日扣番，另外写；凶日犯忌的组只是没底分，番照加。对子不算一组，四对除外
-const tabooSay=(k,round)=>{const j=TABOO[k];return j.say||(k in ONLY?j.text.replace('只认','非')+'没底分':j.text+(round===2?'没底分':''))};
+// 忌的说明：按组算的写哪一类牌，改打法的写限制什么
+const tabooSay=k=>TABOO[k].say||TABOO[k].text;
 const DAYS=['平日','忙日','凶日'],DAY_X=[1,1,2,2,3,3],FINE=[2,2,2,4,4,4]; // 各关里宜的加番放大几倍、忙日每犯一组扣几番
 
 // 牌型。胡 8 张以上才算，七星只要 7 张；four 是四对也能叠的；番数按难做的程度定（types.js 量出来的：盯着做能成的比例越低，番越高），能叠加；no 是已经包含在里面、不重复算的；key 是牌型表里要点亮的组或牌
@@ -363,26 +367,26 @@ const nearRun=(a,b)=>{const [x,y]=[a,b].map(g=>tilesOf(g).map(t=>t%9).sort((p,q)
 const pairs=(c,f)=>c.sets.some((a,i)=>c.sets.some((b,j)=>j>i&&isRun(a)&&isRun(b)&&!a.mix&&!b.mix&&numsOf(a)===numsOf(b)&&f(suitOf(a.t),suitOf(b.t))));
 const kinds=(c,a,b)=>new Set(c.groups.map(g=>g.t).filter(t=>t>=a&&t<=b)).size; // 三元、四喜要几种齐全，重复的不算
 const TYPES={
-  ping:{name:'平胡',fan:2,note:'全是顺子',eg:[[1,2,3],[22,23,24],[14,14]],key:[0,1],ok:c=>c.sets.every(isRun)},
-  duan:{name:'断幺九',fan:2,four:1,note:'每张都是二到八',eg:[[2,3,4],[23,23,23],[15,15]],ok:c=>c.tiles.every(t=>t<27&&!isTerm(t))},
+  ping:{name:'平胡',fan:2,note:'各组均为顺子',eg:[[1,2,3],[22,23,24],[14,14]],key:[0,1],ok:c=>c.sets.every(isRun)},
+  duan:{name:'断幺九',fan:2,four:1,note:'不含一、九和字牌',eg:[[2,3,4],[23,23,23],[15,15]],ok:c=>c.tiles.every(t=>t<27&&!isTerm(t))},
   sidui:{name:'四对',fan:2,four:1,note:'四个不同的对子',eg:[[1,1],[13,13],[23,23],[31,31]],ok:c=>c.four},
-  xi:{name:'喜相逢',fan:3,note:'两种花色，数字一样的顺子',eg:[[3,4,5],[21,22,23],[31,31]],key:[0,1],ok:c=>pairs(c,(a,b)=>a!==b)||c.step&&offOne(c)},
-  hun:{name:'混一色',fan:3,four:1,note:'万筒条只用一种，加东南西北中发白',eg:[[10,11,12],[27,27,27],[15,15]],ok:c=>c.suits.size===2&&c.suits.has(3)},
-  qing:{name:'清一色',fan:4,four:1,note:'万筒条只用一种',eg:[[0,1,2],[4,5,6],[7,7]],ok:c=>c.suits.size===1&&!c.suits.has(3)},
-  yao:{name:'全带幺',fan:4,four:1,note:'每组每对都带一、九，或东南西北中发白',eg:[[0,1,2],[24,25,26],[30,30]],key:t=>t>26||isTerm(t),ok:c=>c.groups.every(g=>tilesOf(g).some(t=>t>26||isTerm(t)))},
-  peng:{name:'碰碰胡',fan:6,note:'全是刻子，就是三张一样的',eg:[[6,6,6],[19,19,19],[28,28]],key:[0,1],ok:c=>!c.sets.some(isRun)},
-  gao:{name:'一般高',fan:8,note:'两组一模一样的顺子',eg:[[20,21,22],[20,21,22],[5,5]],key:[0,1],ok:c=>pairs(c,(a,b)=>a===b)},
-  zhi:{name:'小龙',fan:12,small:1,note:'连着的八张，最多两种花色',eg:[[0,1,2],[21,22,23],[6,7]],ok:c=>c.gap},
-  xing:{name:'七星',fan:16,note:'东南西北中发白，一样一张',eg:[[27,28,29,30,31,32,33]],ok:c=>c.star},
-  ziyi:{name:'字一色',fan:16,four:1,note:'全是东南西北中发白',eg:[[27,27,27],[33,33,33],[29,29]],ok:c=>c.tiles.every(t=>t>26),no:['peng','yao']},
-  lv:{name:'绿一色',fan:20,four:1,note:'只用二三四六八条和发',eg:[[10,11,12],[14,14,14],[32,32]],ok:c=>c.tiles.every(t=>GREEN.includes(t)),no:['hun','duan']},
-  yaojiu:{name:'清幺九',fan:24,four:1,note:'只有万筒条的一和九',eg:[[0,0,0],[17,17,17],[18,18]],ok:c=>c.tiles.every(isTerm),no:['peng','yao']},
+  xi:{name:'喜相逢',fan:3,note:'两种花色中，数字相同的顺子',eg:[[3,4,5],[21,22,23],[31,31]],key:[0,1],ok:c=>pairs(c,(a,b)=>a!==b)||c.step&&offOne(c)},
+  hun:{name:'混一色',fan:3,four:1,note:'一种花色加字牌',eg:[[10,11,12],[27,27,27],[15,15]],ok:c=>c.suits.size===2&&c.suits.has(3)},
+  qing:{name:'清一色',fan:4,four:1,note:'仅一种花色，不含字牌',eg:[[0,1,2],[4,5,6],[7,7]],ok:c=>c.suits.size===1&&!c.suits.has(3)},
+  yao:{name:'全带幺',fan:4,four:1,note:'每组和对子均含一、九或字牌',eg:[[0,1,2],[24,25,26],[30,30]],key:t=>t>26||isTerm(t),ok:c=>c.groups.every(g=>tilesOf(g).some(t=>t>26||isTerm(t)))},
+  peng:{name:'碰碰胡',fan:6,note:'各组均为刻子',eg:[[6,6,6],[19,19,19],[28,28]],key:[0,1],ok:c=>!c.sets.some(isRun)},
+  gao:{name:'一般高',fan:8,note:'两组相同的顺子',eg:[[20,21,22],[20,21,22],[5,5]],key:[0,1],ok:c=>pairs(c,(a,b)=>a===b)},
+  zhi:{name:'小龙',fan:12,small:1,note:'八张数字相连，最多两种花色',eg:[[0,1,2],[21,22,23],[6,7]],ok:c=>c.gap},
+  xing:{name:'七星',fan:16,note:'七种字牌各一张',eg:[[27,28,29,30,31,32,33]],ok:c=>c.star},
+  ziyi:{name:'字一色',fan:16,four:1,note:'仅由字牌组成',eg:[[27,27,27],[33,33,33],[29,29]],ok:c=>c.tiles.every(t=>t>26),no:['peng','yao']},
+  lv:{name:'绿一色',fan:20,four:1,note:'仅含二三四六八条和发',eg:[[10,11,12],[14,14,14],[32,32]],ok:c=>c.tiles.every(t=>GREEN.includes(t)),no:['hun','duan']},
+  yaojiu:{name:'清幺九',fan:24,four:1,note:'仅由一、九组成',eg:[[0,0,0],[17,17,17],[18,18]],ok:c=>c.tiles.every(isTerm),no:['peng','yao']},
   xiaosan:{name:'小三元',fan:40,note:'中发白，两组刻子加一对',eg:[[31,31,31],[32,32,32],[33,33]],ok:c=>c.pair>30&&c.sets.filter(g=>g.t>30).length===2&&kinds(c,31,33)===3,no:c=>c.sets.length===2?['ziyi','peng','yao']:[]},
-  tong:{name:'三色同顺',fan:20,big:1,note:'三种花色，数字一样的顺子',eg:[[1,2,3],[10,11,12],[19,20,21],[31,31]],key:[0,1,2],ok:c=>c.sets.length===3&&c.sets.every(isRun)&&new Set(c.sets.map(setSuit)).size===3&&!c.sets.some(g=>g.mix)&&new Set(c.sets.map(numsOf)).size===1,no:['xi']},
-  long:{name:'一条龙',fan:24,big:1,note:'一种花色，一到九连起来',eg:[[9,10,11],[12,13,14],[15,16,17],[3,3]],key:[0,1,2],ok:c=>!c.gap&&c.sets.length===3&&c.sets.every(isRun)&&new Set(c.sets.flatMap(tilesOf).map(suitOf)).size===1&&new Set(c.sets.flatMap(tilesOf).map(t=>t%9)).size===9},
+  tong:{name:'三色同顺',fan:20,big:1,note:'三种花色中，数字相同的顺子',eg:[[1,2,3],[10,11,12],[19,20,21],[31,31]],key:[0,1,2],ok:c=>c.sets.length===3&&c.sets.every(isRun)&&new Set(c.sets.map(setSuit)).size===3&&!c.sets.some(g=>g.mix)&&new Set(c.sets.map(numsOf)).size===1,no:['xi']},
+  long:{name:'一条龙',fan:24,big:1,note:'一种花色，一至九各一张',eg:[[9,10,11],[12,13,14],[15,16,17],[3,3]],key:[0,1,2],ok:c=>!c.gap&&c.sets.length===3&&c.sets.every(isRun)&&new Set(c.sets.flatMap(tilesOf).map(suitOf)).size===1&&new Set(c.sets.flatMap(tilesOf).map(t=>t%9)).size===9},
   dasan:{name:'大三元',fan:88,big:1,note:'中发白，三组刻子',eg:[[31,31,31],[32,32,32],[33,33,33],[4,4]],key:[0,1,2],ok:c=>c.sets.length===3&&c.sets.every(g=>g.t>30)&&new Set(c.sets.map(g=>g.t)).size===3,no:['peng','hun']},
   xiaosi:{name:'小四喜',fan:88,big:1,note:'东南西北，三组刻子加一对',eg:[[27,27,27],[28,28,28],[29,29,29],[30,30]],ok:c=>c.sets.filter(g=>g.t>26&&g.t<31).length===3&&c.pair>26&&c.pair<31&&kinds(c,27,30)===4,no:['ziyi','peng','yao']}};
-const typeOn=(S,k)=>!TYPES[k].small||rule(S,'gap')||has(S,'web'),noteOf=(S,k)=>k==='zhi'&&rule(S,'gap')?'一种花色，一到九缺一张，纸驴顶上':k==='xi'&&has(S,'step')?'两种花色的顺子，数字一样或差一格':TYPES[k].note; // 小龙：张果老那场里、有蜘蛛时才有
+const typeOn=(S,k)=>!TYPES[k].small||rule(S,'gap')||has(S,'web'),noteOf=(S,k)=>k==='zhi'&&rule(S,'gap')?'一种花色，一至九缺一张':k==='xi'&&has(S,'step')?'两种花色的顺子，数字相同或差一格':TYPES[k].note; // 小龙：张果老那场里、有蜘蛛时才有
 function typesOf(c,min=8){
   if(c.star)return ['xing'];
   if(c.size<min)return [];
@@ -471,6 +475,8 @@ function newGame(r,guest=null,seed=newSeed()){
   S.cal=newCalendar(0,r||luck(S,'cal'),past,guest);
   return startRound(S,r);
 }
+// 萤火虫：天亮先点一盏
+function dawnLamp(S){if(opened(S,'lamp')&&has(S,'start')&&!bans(S,'dark')&&S.lit.filter(Boolean).length<4)S.lit[nextLamp(S)]=true}
 function startRound(S,r){sit(S);
   if(stepOf(S)===OPEN.sign&&!S.gotSign){S.gotSign=true;S.signs.push(drawSign(r||luck(S,'first')))}
   if(rule(S,'wild')&&S.wildGuan!==S.guan){S.wild=Math.floor((r||luck(S,'wild'))()*34);S.wildGuan=S.guan} // 整关同一种，没过重来也不换。34 种里随便抽，删过、加过的牌抽到了就按现在的张数算
@@ -481,7 +487,7 @@ function startRound(S,r){sit(S);
   const deal=r||luck(S,'deal'+(S.tries||0)); // 重来的牌和上一次不一样
   S.wall=shuffle(deckTiles(S),deal);S.hand=S.wall.splice(0,HAND);
   Object.assign(S,{mode:'play',began:false,done:0,said:[],got:0,plays:PLAYS+(has(S,'play')?1:0)+bans(S,'plays'),swaps:SWAPS+bans(S,'swaps')+(S.fu==='xing'?4:0),thunder:S.fu==='lei',used:0,found:0,foxUsed:false,toss:0,next:{mul:1,fan:0},shop:null});
-  if(opened(S,'lamp')&&has(S,'start')&&!bans(S,'dark')&&S.lit.filter(Boolean).length<4)S.lit[nextLamp(S)]=true;
+  dawnLamp(S);
   if(rule(S,'cut')){S.cut=null;S.mode='cut'}
   if(rule(S,'basket')){S.basket=[];S.picked=false}
   if(S.fanOffer)S.mode='fan';
@@ -516,6 +522,33 @@ function migrate(S){
 const retry=(S,r)=>startRound({...JSON.parse(S.snap),tries:(S.tries||0)+1},r);
 
 const maxSetsOf=S=>has(S,'belly')?3:2;
+// 算道友要用到的牌局现状，不看胡的是哪副牌。lights 是这一把新点的灯
+function stateOf(S,lights=[]){
+  const lamp=opened(S,'lamp');
+  return {done:S.done||0,fresh:lights.length,swaps:S.swaps,used:S.used,toss:S.toss,coins:S.coins,friends:S.friends.length,lit:S.lit.filter(Boolean).length+lights.length,step:has(S,'step'),hue:opened(S,'cal')?hueOf(S)??-1:-1,said:(S.said||[]).reduce((a,k)=>a+TYPES[k].fan,0),
+    near:me=>lamp?S.friends.filter(x=>Math.abs(x.seat-me.seat)===1&&(S.lit[x.seat]||lights.includes(x.seat))).length:0};
+}
+// 一位道友加多少，on 是他座位的灯亮不亮。算分和“当前加成”都用这一个
+function friendAdd(x,c,on){
+  const F=FRIENDS[x.id],k=on?SEAT[x.seat]:1;if(!F.f)return on&&k>1?[0,SEAT_FAN,1]:[0,0,1];
+  const [b=0,f=0,m=1]=F.f(c,x);return [Math.round(b*k),Math.round(f*k),m>1&&on?m+seatOf(x.seat).m:m];
+}
+// 道友 x 现在加多少。live 是现状就能定的；per 是胡一组、两组……各加多少；eg 是做到了加多少；都不是的只有座位那份。up 是座位灯亮时的数
+function nowOf(S,x){
+  const F=FRIENDS[x.id],lamp=opened(S,'lamp'),on=lamp&&!!S.lit[x.seat],c=stateOf(S),t={...c,hue:Math.max(0,c.hue)};
+  const at=lit=>F.eg?Array.from({length:F.per?rule(S,'gap')||has(S,'web')?3:maxSetsOf(S):1},(_,i)=>{const e={...t,...F.eg(i+1,t)};return friendAdd(x,e,lit||lamp&&e.lit===5)}):[friendAdd(x,c,lit)]; // 五灯全亮时，自己的灯也亮着
+  return {unit:F.live,kind:F.live?'live':F.per?'per':F.eg?'eg':'seat',on,c,now:x.id===S.rest?[[0,0,1]]:at(on),up:at(true)};
+}
+// 这副牌里道友 id 加了多少：[底分, 番, 倍, 铜钱]
+const handAdd=(S,h,id)=>{const o=h.chips.filter(c=>c.who===id).reduce((a,c)=>[a[0]+c.b,a[1]+c.f,a[2]*c.m],[0,0,1]),F=FRIENDS[id];return [...o,id===S.rest?0:F.coins?F.coins(h.c):F.lampCoin?h.lights.length:0]};
+// 小卖部里看的是下一天开头的样子：当天累计的归零，灯按规矩灭或点。下一关的黄历还没翻，不知道花色和忌
+function dawnOf(S){
+  const end=S.round>1,T={...S,guan:S.guan+end,round:end?0:S.round+1,cal:end?[{}]:S.cal,lit:S.lit.slice(),rest:null,done:0,said:[],used:0,toss:0};
+  if(T.lit.every(Boolean)&&(end||!has(T,'stay')))T.lit.fill(false);
+  dawnLamp(T);return T;
+}
+// 当天的忌，分改打法的（soft）和按组算的
+const jiToday=(S,soft)=>opened(S,'cal')?jiOf(S.cal[S.round]).filter(k=>!TABOO[k].bad===soft):[];
 // 算一手牌：groups 是若干组加一对，或四对，或只有一组，或空的（散牌，只算底分 1 和已有的番）。chips 是每一项加了什么，给页面直接显示
 function score(S,groups){
   const star=groups.length===7&&groups[0].k==='one',sets=star?[]:groups.filter(g=>g.k!=='pair'),n=sets.length;
@@ -526,8 +559,7 @@ function score(S,groups){
   const els=[...new Set(groups.flatMap(g=>g.lamp||tilesOf(g)).map(rowOf))],nx=nextLamp(S);
   const lamp=opened(S,'lamp'),lights=!lamp||bans(S,'dark')?[]:has(S,'any')?els.filter(e=>!S.lit[e]):els.includes(nx)?[nx]:[];
   const real=groups.flatMap(usedOf),mk=groups.flatMap(g=>usedOf(g).filter(x=>x>33).map(x=>({x,g,M:MARKS[markAt(x)]})));if(lamp&&!bans(S,'dark')&&mk.some(o=>o.M.lamp)){const x=S.lit.findIndex((on,i)=>!on&&!lights.includes(i));if(x>=0)lights.push(x)}
-  const c={groups,sets,four,star,gap,size:star?7:four||gap?8:3*n+(pair?2:0),tiles:groups.flatMap(tilesOf),suits:new Set(groups.flatMap(tilesOf).map(suitOf)),done:S.done||0,fresh:lights.length,swaps:S.swaps,used:S.used,toss:S.toss,coins:S.coins,friends:S.friends.length,lit:S.lit.filter(Boolean).length+lights.length};
-  c.step=has(S,'step');c.hue=opened(S,'cal')?hueOf(S):-1;c.said=(S.said||[]).reduce((a,k)=>a+TYPES[k].fan,0);c.near=me=>lamp?S.friends.filter(x=>Math.abs(x.seat-me.seat)===1&&(S.lit[x.seat]||lights.includes(x.seat))).length:0;
+  const c={groups,sets,four,star,gap,size:star?7:four||gap?8:3*n+(pair?2:0),tiles:groups.flatMap(tilesOf),suits:new Set(groups.flatMap(tilesOf).map(suitOf)),...stateOf(S,lights)};
   c.pair=pair?groups.find(g=>g.k==='pair').t:-1;c.types=typesOf(c,rule(S,'small')?5:8);
   const day=opened(S,'cal')?S.cal[S.round]:{},chips=[];
   let base=0,fan=1,mul=1;
@@ -542,9 +574,7 @@ function score(S,groups){
   if(S.round===1&&faults)add('忌',0,-fineOf(S)*faults,1,'ji');
   for(const x of S.friends){
     if(x.id===S.rest)continue;
-    const F=FRIENDS[x.id];
-    const on=lamp&&(S.lit[x.seat]||lights.includes(x.seat)),k=on?SEAT[x.seat]:1;
-    if(F&&F.f){const [b=0,f=0,m=1]=F.f(c,x);add(FRIENDS[x.id].name,Math.round(b*k),Math.round(f*k),m>1&&on?m+seatOf(x.seat).m:m,x.id)}else if(on&&k>1)add(FRIENDS[x.id].name,0,SEAT_FAN,1,x.id)
+    add(FRIENDS[x.id].name,...friendAdd(x,c,lamp&&(S.lit[x.seat]||lights.includes(x.seat))),x.id);
   }
   let gain=0;for(const {x,g,M} of mk){if(M.f){const [b=0,f=0,m=1]=M.f(c,g,mk.length),n=chips.length;add('开光'+M.name,b,f,m,'mark');if(chips.length>n)chips[n].tile=x}gain+=M.coins||0}
   if(S.next.fan)add('签',0,S.next.fan);
@@ -552,7 +582,7 @@ function score(S,groups){
   if(S.next.mul>1)add('签',0,0,S.next.mul);
   if(S.thunder)add(FU.lei.name,0,0,3,'fu');
   fan=Math.max(1,fan);
-  return {groups,size:c.size,types:c.types,raw,counted,base,fan,mul,total:Math.round(base*fan*mul),chips,lights,bad:S.round===2?bad:[],coins:gain+(has(S,'lampCoin')?lights.length:0)+S.friends.reduce((a,x)=>a+(x.id!==S.rest&&FRIENDS[x.id].coins?FRIENDS[x.id].coins(c):0),0)};
+  return {c,groups,size:c.size,types:c.types,raw,counted,base,fan,mul,total:Math.round(base*fan*mul),chips,lights,bad:S.round===2?bad:[],coins:gain+(has(S,'lampCoin')?lights.length:0)+S.friends.reduce((a,x)=>a+(x.id!==S.rest&&FRIENDS[x.id].coins?FRIENDS[x.id].coins(c):0),0)};
 }
 // 有几组不是手里原样凑成的：怪顺子、少一张的、拿别的牌顶的
 const bent=G=>G.filter(g=>g.odd||g.web||g.q||g.use&&g.use.map(plain).join()!==tilesOf(g).join()).length;
@@ -601,7 +631,7 @@ function play(S,h,idx){
 function finishRound(S,r){
   S.rest=null;
   const bill=[],yi=opened(S,'cal')&&YI[S.cal[S.round].yi],signs=S.signs.length; // bill 是这一天铜钱的来路，结算页照着念
-  if(opened(S,'shop',1)){bill.push(['今天过了',4]);if(S.plays)bill.push([`剩 ${S.plays} 次胡`,S.plays]);if(S.round===2)bill.push(['打过凶日',2])} // 小卖部出现前没有铜钱
+  if(opened(S,'shop',1)){bill.push(['达到目标分',4]);if(S.plays)bill.push([`剩余 ${S.plays} 次胡牌`,S.plays]);if(S.round===2)bill.push(['凶日',2])} // 小卖部出现前没有铜钱
   if(yi&&yi.coins)bill.push([yi.name,yi.coins]);
   if(S.fu==='cai'&&S.plays)bill.push([FU.cai.name,2*S.plays]);
   if(S.round===2)S.fu=null;
@@ -670,7 +700,7 @@ function editDeck(S,t,d){if(!S.shop.edits||(d<0&&!S.deck[t])||!pay(S,EDIT_PRICE)
 // 用第 k 支签。sel 是按先后挑的手牌位置，to 是心想事成要变的牌；返回变了的位置
 // 这支签现在为什么用不了；能用就是空的
 const oneLeft=S=>S.lit.filter(Boolean).length>=4;
-const signOff=(S,id)=>id==='lamp'&&oneLeft(S)?'只差最后一盏了':id==='lose'&&S.swaps<2?'换牌不够 2 次':id==='lamp'&&bans(S,'dark')?'今天点不亮':id==='redo'&&S.wall.length<HAND?'牌不够了':'';
+const signOff=(S,id)=>id==='lamp'&&oneLeft(S)?'仅剩最后一盏灯':id==='lose'&&S.swaps<2?'换牌次数不足 2 次':id==='lamp'&&bans(S,'dark')?'当天不能点灯':id==='redo'&&S.wall.length<HAND?'牌堆不足':'';
 function useSign(S,k,sel=[],to=null,r=luck(S,'sign'+(S.tries||0))){
   const id=S.signs[k],need=SIGNS[id].pick||0;if(signOff(S,id)||sel.length!==need||(SIGNS[id].any&&to===null))return null;
   let changed=sel.slice();const put=t=>sel.forEach(i=>S.hand[i]=t);
@@ -694,4 +724,4 @@ function moveSeat(S,a,b){if(!canSeat(S)||a===b)return false;for(const x of S.fri
 function foxTurn(S,i,t){if(!has(S,'fox')||S.foxUsed)return false;S.hand[i]=t;S.foxUsed=S.began=true;return true}
 // 牌堆里每种还剩几张（不含手里的）
 const leftCounts=S=>{const n=Array(34).fill(0);S.wall.forEach(x=>n[plain(x)]++);return n};
-if(typeof module!=='undefined')module.exports={bent,EDGE,nearRun,hueOf,noteOf,oddsOf,setSuit,numsOf,typeOn,FU,FU_PRICE,buyFu,activeJi,sellLot,LOT_BACK,guaPrice,canAsk,askGua,takeGua,bagPrice,plain,markAt,marked,migrate,RULES,rollPrice,pickFan,keepGroup,takeBack,runOf,guaOf,typeBase,seatOf,canSeat,moveSeat,tabooSay,SEED_LEN,newSeed,luck,signOff,sit,SEAT,MARKS,openBag,takeBag,openCut,takeCut,BAG_PRICE,CUT_PRICE,bans,jiOf,swapMax,foxTurn,sellPrice,HAND,MAX_FRIENDS,MAX_SIGNS,LOT_PRICE,EDIT_PRICE,usedOf,GUESTS,rule,cutSuit,looseSplits,waysOf,fourPairs,goalsOf,DAYS,yiOf,fineOf,DAY_X,CALM,BUSY,LIGHT,CLASH,BOSS,newCalendar,FINE,tabooed,LOOSE,ONE_SET,maxPlay,ROWS,rowOf,RARE,PRICE,BASE,OPEN,PLAYS,SWAPS,MAX_SWAP,JI,ONLY,isTerm,suitOf,splits,tilesOf,FRIENDS,SIGNS,TYPES,typesOf,YI,TABOO,GOALS,GUANS,newGame,startRound,retry,score,best,swap,canSwap,play,finishRound,nextRound,buyFriend,sellFriend,buyLot,pickGua,pickGift,GUA,opened,stepOf,reroll,editDeck,useSign,leftCounts,nextLamp,goalOf,has,newCalendar};
+if(typeof module!=='undefined')module.exports={bare,stateOf,friendAdd,nowOf,handAdd,dawnOf,jiToday,bent,EDGE,nearRun,hueOf,noteOf,oddsOf,setSuit,numsOf,typeOn,FU,FU_PRICE,buyFu,activeJi,sellLot,LOT_BACK,guaPrice,canAsk,askGua,takeGua,bagPrice,plain,markAt,marked,migrate,RULES,rollPrice,pickFan,keepGroup,takeBack,runOf,guaOf,typeBase,seatOf,canSeat,moveSeat,tabooSay,SEED_LEN,newSeed,luck,signOff,sit,SEAT,MARKS,openBag,takeBag,openCut,takeCut,BAG_PRICE,CUT_PRICE,bans,jiOf,swapMax,foxTurn,sellPrice,HAND,MAX_FRIENDS,MAX_SIGNS,LOT_PRICE,EDIT_PRICE,usedOf,GUESTS,rule,cutSuit,looseSplits,waysOf,fourPairs,goalsOf,DAYS,yiOf,fineOf,DAY_X,CALM,BUSY,LIGHT,CLASH,BOSS,newCalendar,FINE,tabooed,LOOSE,ONE_SET,maxPlay,ROWS,rowOf,RARE,PRICE,BASE,OPEN,PLAYS,SWAPS,MAX_SWAP,JI,ONLY,isTerm,suitOf,splits,tilesOf,FRIENDS,SIGNS,TYPES,typesOf,YI,TABOO,GOALS,GUANS,newGame,startRound,retry,score,best,swap,canSwap,play,finishRound,nextRound,buyFriend,sellFriend,buyLot,pickGua,pickGift,GUA,opened,stepOf,reroll,editDeck,useSign,leftCounts,nextLamp,goalOf,has,newCalendar};

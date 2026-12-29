@@ -107,9 +107,9 @@ function findCodes(text){
 }
 
 // ---- 给人看的字 ----
-const LOG_WINDS='东南西北中发白',nameIn=(o,k)=>o[k]?o[k].name:k;
+const nameIn=(o,k)=>o[k]?o[k].name:k;
 const logEnd=m=>{const d=m.days[m.days.length-1],ok=d.tries.some(t=>t.ok);return ok&&d.g===5&&d.r===2?'六关打通':`${ok?'过了':'打到'}第 ${d.g+1} 关${DAYS[d.r]}`};
 const logLine=m=>['胡闹观',m.guest&&nameIn(GUESTS,m.guest),logEnd(m),m.seed&&'签号 '+m.seed,`重来 ${m.days.reduce((n,d)=>n+d.tries.length-1,0)} 次`].filter(Boolean).join('，');
 const logShare=m=>logLine(m)+'\n'+logCode(m);
-const calText=c=>[c.hue!=null?'花色'+['万','条','筒'][c.hue]:'',c.yi?'宜'+(YI[c.yi]?YI[c.yi].text||LOG_WINDS:c.yi):'',...jiOf(c).map(k=>{const j=TABOO[k];return !j?'忌'+k:j.say?`忌${j.name}（${j.say}）`:k in ONLY?tabooSay(k):'忌'+(j.text||LOG_WINDS)})].filter(Boolean).join('，');
+const calText=c=>bare([c.hue!=null?'花色'+['万','条','筒'][c.hue]:'',c.yi?'宜'+(YI[c.yi]?YI[c.yi].text:c.yi):'',...jiOf(c).map(k=>{const j=TABOO[k];return !j?'忌'+k:j.say?`忌${j.name}（${j.say}）`:'忌'+j.text})].filter(Boolean).join('，'));
 const logText=m=>[logLine(m)+(m.v?`，规则 ${m.v}`:''),...m.days.map(d=>[`第 ${d.g+1} 关${DAYS[d.r]}${d.v?`（规则 ${d.v}）`:''} 目标 ${d.goal}`,calText(d.cal),d.fr.length?'道友 '+d.fr.map(f=>nameIn(FRIENDS,f)).join('、'):'',d.fu?'贴'+nameIn(FU,d.fu):'',...d.tries.map((t,k)=>`${k?`重来 ${k}：`:''}${t.ok?'过':'没过'} ${t.got} 分，胡 ${t.hu.length} 次（${t.hu.join('、')||'无'}），换 ${t.sw.length} 次（${t.sw.join('、')||'无'}）`)].filter(Boolean).join('；'))].join('\n');
